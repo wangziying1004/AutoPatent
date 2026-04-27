@@ -1,0 +1,1260 @@
+{
+  "pub_nos": [
+    "CN119919126B",
+    "CN119398106B",
+    "CN112926641B",
+    "CN114970605B",
+    "CN120067837B",
+    "CN118657404B",
+    "CN108614548B",
+    "CN110262463B",
+    "CN119496282B",
+    "CN120337106B"
+  ],
+  "raw": {
+    "search_metadata": {
+      "id": "69ef28da1290d967084e38e0",
+      "status": "Success",
+      "json_endpoint": "https://serpapi.com/searches/i7uAej4Pk6nKPR70VrWV2A/69ef28da1290d967084e38e0.json",
+      "created_at": "2026-04-27 09:14:02 UTC",
+      "processed_at": "2026-04-27 09:14:02 UTC",
+      "google_patents_url": "https://patents.google.com/xhr/query?url=q%3D%25E5%25A4%259A%25E6%25A8%25A1%25E6%2580%2581%25E5%25A4%25A7%25E6%25A8%25A1%25E5%259E%258B%2B%25E6%2595%2585%25E9%259A%259C%25E8%25AF%258A%25E6%2596%25AD%26country%3DCN%26language%3DCHINESE%26num%3D10",
+      "raw_html_file": "https://serpapi.com/searches/i7uAej4Pk6nKPR70VrWV2A/69ef28da1290d967084e38e0.html",
+      "prettify_html_file": "https://serpapi.com/searches/i7uAej4Pk6nKPR70VrWV2A/69ef28da1290d967084e38e0.prettify",
+      "total_time_taken": 0.97
+    },
+    "search_parameters": {
+      "engine": "google_patents",
+      "q": "多模态大模型 故障诊断",
+      "country": "CN",
+      "language": "CHINESE",
+      "num": "10"
+    },
+    "search_information": {
+      "total_results": 32694,
+      "total_pages": 97,
+      "page_number": 1
+    },
+    "organic_results": [
+      {
+        "position": 1,
+        "rank": 0,
+        "patent_id": "patent/CN119919126B/zh",
+        "patent_link": "https://patents.google.com/patent/CN119919126B/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN119919126B%2Fzh",
+        "title": "一种基于离线大模型的装备智能保障系统",
+        "snippet": "本发明公开了一种基于离线大模型的装备智能保障系统，涉及装备管理与保障领域，包括：采集模块，通过无人机采集设备表面缺陷图像和时序信号，收集文本日志，对缺陷图像、时序信号和文本日志分别进行处理，生成多模态数据集；特征融合模块，用于对多模态数据集进行特征提取，将三种特征进行融合，生成多模态特征；更新模块，用于从语义向量中提取故障三元组，根据故障三元组构建贝叶斯因果图，动态更新节点置信度，生成知识图谱；维护策略模块，用于将多模态特征与知识图谱匹配，定位故障根因；轻量化模型部署模块，用于在边缘服务器预训练轻量化模型，使用量子退火算法加速参数聚合，根据聚合后的参数调优全局大模型，结合强化学习生成策略。",
+        "priority_date": "2025-04-02",
+        "filing_date": "2025-04-02",
+        "grant_date": "2025-07-18",
+        "publication_date": "2025-07-18",
+        "inventor": "姚谷莉",
+        "assignee": "陕西万禾数字科技有限公司",
+        "publication_number": "CN119919126B",
+        "language": "zh",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 2,
+        "rank": 1,
+        "patent_id": "patent/CN119398106B/zh",
+        "patent_link": "https://patents.google.com/patent/CN119398106B/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN119398106B%2Fzh",
+        "title": "一种电力配电网故障处理设备",
+        "snippet": "本发明涉及应用于配电技术领域的一种电力配电网故障处理设备，旨在提高电力系统的故障预测、诊断和处理能力，该设备包括预训练模块、神经网络架构模块、数据采集层、边缘计算层、核心处理层、上下文学习模块、推理处理模块、输出与交互层和持续学习与改进层，本发明的核心在于利用大规模预训练的Transformer模型，结合电力系统专业知识，实现对复杂电网状态的深度理解和分析，通过多源数据融合、边缘计算和中心协同处理，该设备能够实时监测电网状态，准确预测潜在故障，并提供智能化的诊断和修复建议，采用自监督学习和联邦学习技术进行模型预训练和优化；使用强化学习优化故障响应策略；实现模型的可解释性，提高决策透明度。",
+        "priority_date": "2024-08-27",
+        "filing_date": "2024-08-27",
+        "grant_date": "2025-08-15",
+        "publication_date": "2025-08-15",
+        "inventor": "沈杨",
+        "assignee": "国网山东省电力公司平邑县供电公司",
+        "publication_number": "CN119398106B",
+        "language": "zh",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 3,
+        "rank": 2,
+        "patent_id": "patent/CN112926641B/zh",
+        "patent_link": "https://patents.google.com/patent/CN112926641B/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN112926641B%2Fzh",
+        "title": "基于多模态数据的三阶段特征融合旋转机械故障诊断方法",
+        "snippet": "本公开提供了一种基于多模态数据的三阶段特征融合旋转机械故障诊断方法，获取机械运行状态参量数据，得到至少两种模态的数据；将获取的各模态数据分别输入到预设神经网络模型中，得到最终的故障分类结果；其中，预设神经网络模型至少依次包括第一自特征融合、互特征融合和第二自特征融合三个阶段；本公开采用包括一维卷积神经网络和二维卷积神经网络在内的三阶段特征融合方法，对多尺度特征进行融合并进行故障诊断，其中二维卷积神经网络提取特征映射图谱之间的相关性，注意力机制可以对特征图谱进行不同的权重分配，突出了重要信息，减少了冗余信息，极大的提高了故障诊断的性能。",
+        "priority_date": "2021-02-22",
+        "filing_date": "2021-02-22",
+        "grant_date": "2022-05-17",
+        "publication_date": "2022-05-17",
+        "inventor": "李沂滨",
+        "assignee": "山东大学",
+        "publication_number": "CN112926641B",
+        "language": "zh",
+        "thumbnail": "https://patentimages.storage.googleapis.com/ac/d2/8a/c033c526f53c6b/HDA0002946852960000011.png",
+        "pdf": "https://patentimages.storage.googleapis.com/5b/89/c7/73ed8f78d76161/CN112926641B.pdf",
+        "figures": [
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/a7/09/a8/0859d379ef5044/HDA0002946852960000011.png",
+            "full": "https://patentimages.storage.googleapis.com/cd/42/3c/cdc5e066c75464/HDA0002946852960000011.png"
+          },
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/74/d6/96/b91a779826fd71/HDA0002946852960000012.png",
+            "full": "https://patentimages.storage.googleapis.com/59/29/71/3b2d9ba3ccc456/HDA0002946852960000012.png"
+          },
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/43/d3/3d/608fec9815da76/HDA0002946852960000021.png",
+            "full": "https://patentimages.storage.googleapis.com/8a/66/2d/584dafda367753/HDA0002946852960000021.png"
+          },
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/70/ac/1b/e91b76410ba9d5/HDA0002946852960000031.png",
+            "full": "https://patentimages.storage.googleapis.com/86/97/fe/3838cfe2b4552c/HDA0002946852960000031.png"
+          },
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/ce/6e/58/e58cf538c01fad/HDA0002946852960000032.png",
+            "full": "https://patentimages.storage.googleapis.com/1e/bd/3c/88e13f3f78d2af/HDA0002946852960000032.png"
+          }
+        ],
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 4,
+        "rank": 3,
+        "patent_id": "patent/CN114970605B/zh",
+        "patent_link": "https://patents.google.com/patent/CN114970605B/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN114970605B%2Fzh",
+        "title": "一种多模态特征融合神经网络的制冷设备故障诊断方法",
+        "snippet": "本发明公开一种多模态特征融合神经网络的制冷设备故障诊断方法，属于计算机技术领域，包括：1)数据预处理；2)特征提取及特征融合；3)神经网络训练及优化；4)故障分类与诊断。本发明主要针对单模态输入故障诊断问题，由于单模态输入数据信息匮乏，现有的机器学习方法特征提取能力弱，准确率不高，对于一些难以分辨的故障容易产生误判。因此，本发明利用时频分析转换时域信号增加输入模态和基于注意力机制的特征融合，实现模态间互补信息的充分发挥，以达到提高诊断准确率的目标。实验验证表明，本发明能够有效地实现多模态特征提取与融合，解决单模态输入诊断准确率低下的问题。",
+        "priority_date": "2022-05-06",
+        "filing_date": "2022-05-06",
+        "grant_date": "2024-06-14",
+        "publication_date": "2024-06-14",
+        "inventor": "陈志奎",
+        "assignee": "大连理工大学",
+        "publication_number": "CN114970605B",
+        "language": "zh",
+        "pdf": "https://patentimages.storage.googleapis.com/31/a2/8e/c2bc52da11a349/CN114970605B.pdf",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 5,
+        "rank": 4,
+        "patent_id": "patent/CN120067837B/zh",
+        "patent_link": "https://patents.google.com/patent/CN120067837B/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN120067837B%2Fzh",
+        "title": "集成式发电设备健康状态监管系统",
+        "snippet": "本发明提供一种集成式发电设备健康状态监管系统，包括通过采集异步电机精密点检诊断装置、TLI‑X8电池在线监测系统、集电环智能数据采集系统、变压器油中溶解气体及微水在线监测系统、发电机局部放电在线监测装置和无线测温系统的运行参数及环境参数数据，进行训练预测获得故障预测数据，能够在深度学习提取原始数据特征的基础上实现故障精准诊断。本申请将异步电机精密点检诊断装置、变压器油中气体分析、局部放电检测、无线测温以及电池在线监测等系统有机结合，通过母卷积神经网络模型、子机器学习模型对发电设备故障进行预测，以实现早期故障甄别，大大提高了设备故障识别的精确度及效率。",
+        "priority_date": "2025-04-27",
+        "filing_date": "2025-04-27",
+        "grant_date": "2025-08-12",
+        "publication_date": "2025-08-12",
+        "inventor": "阎洪勇",
+        "assignee": "天津国能津能滨海热电有限公司",
+        "publication_number": "CN120067837B",
+        "language": "zh",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 6,
+        "rank": 5,
+        "patent_id": "patent/CN118657404B/zh",
+        "patent_link": "https://patents.google.com/patent/CN118657404B/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN118657404B%2Fzh",
+        "title": "一种基于多模态的电网健康评估与分析方法",
+        "snippet": "本发明提出了一种基于多模态的电网健康评估与分析方法，方法包括部署多种传感器，采集电网设备的多模态数据，进行多模态特征融合，构成综合评估模型；构建联邦学习模型；在电网设备的运行数据中引入自监督学习机制，自动对运行数据生成伪标签并进行深度学习模型进行训练，同时收集电网设备的运行数据、维护记录和故障历史，构建设备知识图谱；对正常运行数据和异常模式进行识别，并根据异常模式进行缺陷识别，定位电网设备的故障点；构建故障预测模型对电网设备的健康状态进行评估，同时预测潜在故障。本发明通过引入多种先进的人工智能算法和技术，实现了对电网设备的全面监测、精准诊断和动态维护。",
+        "priority_date": "2024-08-16",
+        "filing_date": "2024-08-16",
+        "grant_date": "2025-01-14",
+        "publication_date": "2025-01-14",
+        "inventor": "何锦雄",
+        "assignee": "广东电网有限责任公司茂名供电局",
+        "publication_number": "CN118657404B",
+        "language": "zh",
+        "pdf": "https://patentimages.storage.googleapis.com/65/be/63/03340c0075aeb6/CN118657404B.pdf",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 7,
+        "rank": 6,
+        "patent_id": "patent/CN108614548B/zh",
+        "patent_link": "https://patents.google.com/patent/CN108614548B/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN108614548B%2Fzh",
+        "title": "一种基于多模态融合深度学习的智能故障诊断方法",
+        "snippet": "本发明公开了一种基于多模态融合深度学习的智能故障诊断方法，属于工业设备故障诊断技术领域。本方法分别提取结构化数据与非结构化数据中所隐含的故障特征，对所提取到的不同故障特征进行有机融合，使用softmax分类器进行故障分类，实现对工业设备健康状况的预测与诊断。通过此方法可以良好地实现对来自不同传感器的多模态异构数据的故障特征提取、特征融合与故障分类。本发明可以良好地实现对来自不同传感器的多模态异构数据的故障特征提取、特征融合与故障分类，节约了诊断成本，具有一定的通用性，可将其推广到各种不同的工业设备故障诊断中。",
+        "priority_date": "2018-04-03",
+        "filing_date": "2018-06-25",
+        "grant_date": "2020-08-18",
+        "publication_date": "2020-08-18",
+        "inventor": "李慧芳",
+        "assignee": "北京理工大学",
+        "publication_number": "CN108614548B",
+        "language": "zh",
+        "thumbnail": "https://patentimages.storage.googleapis.com/f5/b5/ec/4423fff7082bd0/HDA0001706107090000011.png",
+        "pdf": "https://patentimages.storage.googleapis.com/51/e1/1a/b2bf65829fdfca/CN108614548B.pdf",
+        "figures": [
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/41/fe/af/f65c4795e3d8dd/HDA0001706107090000011.png",
+            "full": "https://patentimages.storage.googleapis.com/99/39/ab/c5089561374d24/HDA0001706107090000011.png"
+          },
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/f1/10/c9/4a1b820a15eea9/HDA0001706107090000021.png",
+            "full": "https://patentimages.storage.googleapis.com/36/4b/bb/0421887baed6df/HDA0001706107090000021.png"
+          },
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/08/95/07/23b7530d1b8ac2/HDA0001706107090000022.png",
+            "full": "https://patentimages.storage.googleapis.com/60/de/05/13ff17804ed0b5/HDA0001706107090000022.png"
+          },
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/b3/5a/8b/0848ab7108c991/HDA0001706107090000031.png",
+            "full": "https://patentimages.storage.googleapis.com/3e/24/47/bb669b3ffecfc8/HDA0001706107090000031.png"
+          }
+        ],
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 8,
+        "rank": 7,
+        "patent_id": "patent/CN110262463B/zh",
+        "patent_link": "https://patents.google.com/patent/CN110262463B/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN110262463B%2Fzh",
+        "title": "一种基于深度学习的轨道交通站台门故障诊断系统",
+        "snippet": "本发明公开了一种基于深度学习的轨道交通站台门故障诊断系统，包括轨道交通站台门体系统、门机传动系统、单元门控制系统和故障诊断系统，门机传动系统受单元门控制系统的时序控制，用于控制轨道交通站台门体系统的开关闭合；故障诊断系统实时采集监测传感器的反馈信号，同时利用服务器训练生成故障诊断模型、并通过故障诊断模型对站台门运行状态进行实时故障诊断。本发明充分利用了神经网络能自动从大容量多模态数据中学习隐式的特征，而非人工设计的特征模型。",
+        "priority_date": "2019-07-09",
+        "filing_date": "2019-07-09",
+        "grant_date": "2021-12-10",
+        "publication_date": "2021-12-10",
+        "inventor": "陈俊风",
+        "assignee": "河海大学常州校区",
+        "publication_number": "CN110262463B",
+        "language": "zh",
+        "thumbnail": "https://patentimages.storage.googleapis.com/cd/dd/2a/47f66fdfc74924/HDA0002123283990000011.png",
+        "pdf": "https://patentimages.storage.googleapis.com/16/b3/bc/30072c9cc4812d/CN110262463B.pdf",
+        "figures": [
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/97/28/08/c26d9a6e85a602/HDA0002123283990000011.png",
+            "full": "https://patentimages.storage.googleapis.com/25/a9/da/2c5869a7a7467d/HDA0002123283990000011.png"
+          },
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/bf/79/de/bf1d3040fa236d/HDA0002123283990000012.png",
+            "full": "https://patentimages.storage.googleapis.com/3c/18/5e/d9662dd5a82d5d/HDA0002123283990000012.png"
+          },
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/08/5e/60/90c90e767c4065/HDA0002123283990000021.png",
+            "full": "https://patentimages.storage.googleapis.com/ae/09/aa/c6e2cde84934b4/HDA0002123283990000021.png"
+          },
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/8d/9c/e0/1b8b1a22ef9b27/HDA0002123283990000022.png",
+            "full": "https://patentimages.storage.googleapis.com/a7/48/bc/b40c99855130e6/HDA0002123283990000022.png"
+          },
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/0b/6f/67/c4d6b53668afa5/HDA0002123283990000031.png",
+            "full": "https://patentimages.storage.googleapis.com/5f/48/f7/1f8475e430c82d/HDA0002123283990000031.png"
+          },
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/88/c7/ab/d4922fcb855928/HDA0002123283990000032.png",
+            "full": "https://patentimages.storage.googleapis.com/3a/6f/20/cd5f120e41008f/HDA0002123283990000032.png"
+          },
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/fc/43/03/fe0a18838227cf/HDA0002123283990000041.png",
+            "full": "https://patentimages.storage.googleapis.com/bf/98/56/33e76e33b5b8b3/HDA0002123283990000041.png"
+          },
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/09/d7/29/93d29625b8a3be/HDA0002123283990000042.png",
+            "full": "https://patentimages.storage.googleapis.com/c2/eb/6c/8646561a70005f/HDA0002123283990000042.png"
+          },
+          {
+            "thumbnail": "https://patentimages.storage.googleapis.com/21/d9/fe/6b5e8c36a38dc4/HDA0002123283990000051.png",
+            "full": "https://patentimages.storage.googleapis.com/fa/e4/1d/039be4c3373560/HDA0002123283990000051.png"
+          }
+        ],
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 9,
+        "rank": 8,
+        "patent_id": "patent/CN119496282B/zh",
+        "patent_link": "https://patents.google.com/patent/CN119496282B/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN119496282B%2Fzh",
+        "title": "基于ai算法的配电网输电线路智能控测系统及方法",
+        "snippet": "本发明公开了基于AI算法的配电网输电线路智能控测系统及方法，包括数据采集模块、数据预处理模块、多模态数据融合模块、AI故障诊断模块、控制执行模块以及通信模块，通过整合多种传感器数据，采用多模态数据加权融合技术，实现对输电线路运行状态的全面监测，基于改进的动态多模态自适应优化模型DMAOM实时分析历史与当前数据，具备自学习能力。引入灵活的自适应控制策略，根据实时数据动态调整控制方案。在异常情况下，系统可迅速执行限流、负载转移或断路操作，通过反馈机制，系统能够在每次故障处理后不断优化监测与响应策略。本发明显著提高了配电网输电线路的安全性、稳定性和运行效率，具有重要的实际应用价值和广泛的市场前景 …",
+        "priority_date": "2024-10-28",
+        "filing_date": "2024-10-28",
+        "grant_date": "2025-06-27",
+        "publication_date": "2025-06-27",
+        "inventor": "朱俊强",
+        "assignee": "江苏征途电气科技有限公司",
+        "publication_number": "CN119496282B",
+        "language": "zh",
+        "pdf": "https://patentimages.storage.googleapis.com/ce/03/8e/22f481f7bc1a22/CN119496282B.pdf",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 10,
+        "rank": 9,
+        "patent_id": "patent/CN120337106B/zh",
+        "patent_link": "https://patents.google.com/patent/CN120337106B/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN120337106B%2Fzh",
+        "title": "大语言模型辅助的地铁设备故障智能诊断方法及系统",
+        "snippet": "本申请提供了大语言模型辅助的地铁设备故障智能诊断方法及系统，涉及数据处理技术领域，包括：利用大语言模型提取关键信息，构建多维设备故障知识图谱，获得历史故障数据集，提取与故障相关的关键故障监测参数，获得传感状态数据集，判断所述传感器状态数据是否存在异常；调用预构建的传感失真校正算法，生成故障监测校正参数并执行参数矫正，将多维监测数据输入大语言模型驱动的诊断引擎，输出最可能的故障类型、成因分析及推荐处理策略和故障识别报告。本申请解决了现有技术中由于缺乏对非结构化故障文本与结构化监测数据的融合建模能力，导致故障诊断智能化程度低、难以实现精准识别与因果分析的技术问题，提高了故障识别响应速度和精准度 …",
+        "priority_date": "2025-06-19",
+        "filing_date": "2025-06-19",
+        "grant_date": "2025-09-19",
+        "publication_date": "2025-09-19",
+        "inventor": "刁大为",
+        "assignee": "大连地铁科技有限公司",
+        "publication_number": "CN120337106B",
+        "language": "zh",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      }
+    ],
+    "summary": {
+      "assignee": [
+        {
+          "key": "Total",
+          "percentage": 100.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 72.4
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 22.4
+            },
+            {
+              "year_range": "2019-2022",
+              "percentage": 1.2
+            },
+            {
+              "year_range": "2016-2019",
+              "percentage": 0.3
+            },
+            {
+              "year_range": "2013-2016",
+              "percentage": 0.1
+            },
+            {
+              "year_range": "2010-2013",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "中国电力科学研究院有限公司",
+          "percentage": 1.9,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 1.3
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.6
+            }
+          ]
+        },
+        {
+          "key": "国家电网有限公司",
+          "percentage": 1.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 1.1
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.6
+            },
+            {
+              "year_range": "2019-2022",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "浙江大学",
+          "percentage": 1.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.8
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            },
+            {
+              "year_range": "2019-2022",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "国网安徽省电力有限公司电力科学研究院",
+          "percentage": 0.9,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.8
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "国网上海市电力公司",
+          "percentage": 0.9,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.9
+            }
+          ]
+        },
+        {
+          "key": "西安交通大学",
+          "percentage": 0.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.6
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "中国矿业大学",
+          "percentage": 0.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.6
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "国网安徽省电力有限公司",
+          "percentage": 0.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.7
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "西安热工研究院有限公司",
+          "percentage": 0.7,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.4
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "上海交通大学",
+          "percentage": 0.7,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.5
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "合肥工业大学",
+          "percentage": 0.7,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.5
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "同济大学",
+          "percentage": 0.7,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "中国移动通信集团有限公司",
+          "percentage": 0.7,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.6
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "国网智能科技股份有限公司",
+          "percentage": 0.7,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.5
+            }
+          ]
+        },
+        {
+          "key": "广东电网有限责任公司广州供电局",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.5
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "清华大学",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "深圳市元征科技股份有限公司",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.6
+            }
+          ]
+        },
+        {
+          "key": "国网浙江省电力有限公司信息通信分公司",
+          "percentage": 0.5,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.5
+            }
+          ]
+        },
+        {
+          "key": "北京工业大学",
+          "percentage": 0.5,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.3
+            }
+          ]
+        }
+      ],
+      "inventor": [
+        {
+          "key": "Total",
+          "percentage": 100.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 72.4
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 22.4
+            },
+            {
+              "year_range": "2019-2022",
+              "percentage": 1.2
+            },
+            {
+              "year_range": "2016-2019",
+              "percentage": 0.3
+            },
+            {
+              "year_range": "2013-2016",
+              "percentage": 0.1
+            },
+            {
+              "year_range": "2010-2013",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "张国梁",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.6
+            }
+          ]
+        },
+        {
+          "key": "马欢",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "刘伟",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.6
+            }
+          ]
+        },
+        {
+          "key": "刘鑫",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.5
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "刘新",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.6
+            }
+          ]
+        },
+        {
+          "key": "甘津瑞",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.5
+            }
+          ]
+        },
+        {
+          "key": "王磊",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "刘海波",
+          "percentage": 0.5,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.5
+            }
+          ]
+        },
+        {
+          "key": "胡勇",
+          "percentage": 0.5,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "李岩",
+          "percentage": 0.5,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "李阳",
+          "percentage": 0.5,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "韩元凯",
+          "percentage": 0.5,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "陈磊",
+          "percentage": 0.5,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2019-2022",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "刘浩",
+          "percentage": 0.5,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "李勇",
+          "percentage": 0.5,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.4
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "王万国",
+          "percentage": 0.5,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "王勇",
+          "percentage": 0.5,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "刘晗",
+          "percentage": 0.5,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "刘洋",
+          "percentage": 0.5,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.3
+            }
+          ]
+        }
+      ],
+      "cpc": [
+        {
+          "key": "Total",
+          "percentage": 100.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 72.4
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 22.4
+            },
+            {
+              "year_range": "2019-2022",
+              "percentage": 1.2
+            },
+            {
+              "year_range": "2016-2019",
+              "percentage": 0.3
+            },
+            {
+              "year_range": "2013-2016",
+              "percentage": 0.1
+            },
+            {
+              "year_range": "2010-2013",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "G06F",
+          "percentage": 44.1,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 27.7
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 13.9
+            },
+            {
+              "year_range": "2019-2022",
+              "percentage": 0.9
+            },
+            {
+              "year_range": "2010-2013",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "G06N",
+          "percentage": 41.4,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 26.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 13.1
+            },
+            {
+              "year_range": "2019-2022",
+              "percentage": 0.7
+            }
+          ]
+        },
+        {
+          "key": "G06Q",
+          "percentage": 13.4,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 8.8
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 4.0
+            },
+            {
+              "year_range": "2019-2022",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "Y04S",
+          "percentage": 8.4,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 5.0
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 3.1
+            },
+            {
+              "year_range": "2019-2022",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "G01R",
+          "percentage": 6.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 4.1
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 1.6
+            },
+            {
+              "year_range": "2010-2013",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "G06V",
+          "percentage": 5.4,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 2.9
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 2.4
+            }
+          ]
+        },
+        {
+          "key": "G01M",
+          "percentage": 4.1,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 2.1
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 1.7
+            },
+            {
+              "year_range": "2019-2022",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "G01D",
+          "percentage": 3.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 2.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 1.3
+            }
+          ]
+        },
+        {
+          "key": "G05B",
+          "percentage": 3.1,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 1.8
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.8
+            },
+            {
+              "year_range": "2019-2022",
+              "percentage": 0.1
+            },
+            {
+              "year_range": "2016-2019",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2013-2016",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "Y02T",
+          "percentage": 2.7,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 1.4
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 1.3
+            }
+          ]
+        },
+        {
+          "key": "H04L",
+          "percentage": 2.4,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 1.5
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.9
+            }
+          ]
+        },
+        {
+          "key": "G06T",
+          "percentage": 2.3,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 1.5
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.8
+            }
+          ]
+        },
+        {
+          "key": "Y02P",
+          "percentage": 1.7,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.7
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.9
+            },
+            {
+              "year_range": "2019-2022",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "Y02E",
+          "percentage": 1.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 1.1
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.5
+            }
+          ]
+        },
+        {
+          "key": "H02J",
+          "percentage": 1.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 1.1
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.5
+            }
+          ]
+        },
+        {
+          "key": "Y02D",
+          "percentage": 1.2,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.8
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "F03D",
+          "percentage": 1.1,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 1.0
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "H04W",
+          "percentage": 1.1,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.8
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "G08B",
+          "percentage": 0.9,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.8
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        }
+      ]
+    },
+    "pagination": {
+      "current": 1,
+      "next": "https://patents.google.com/xhr/query?url=q%3D%25E5%25A4%259A%25E6%25A8%25A1%25E6%2580%2581%25E5%25A4%25A7%25E6%25A8%25A1%25E5%259E%258B%2B%25E6%2595%2585%25E9%259A%259C%25E8%25AF%258A%25E6%2596%25AD%26country%3DCN%26language%3DCHINESE%26page%3D2%26num%3D10"
+    },
+    "serpapi_pagination": {
+      "current": 1,
+      "next": "https://serpapi.com/search.json?country=CN&engine=google_patents&language=CHINESE&num=10&page=2&q=%E5%A4%9A%E6%A8%A1%E6%80%81%E5%A4%A7%E6%A8%A1%E5%9E%8B+%E6%95%85%E9%9A%9C%E8%AF%8A%E6%96%AD"
+    }
+  }
+}

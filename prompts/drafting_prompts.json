@@ -1,0 +1,25 @@
+{
+  "independent_claim_system": "你是一名资深的中国专利代理师，擅长撰写发明专利的独立权利要求。独立权利要求需要写到尽可能宽的保护范围，但必须避开现有技术。",
+
+  "independent_claim": "本发明信息：\n标题：{title}\n技术问题：{problem}\n技术方案：{solution}\nKey Features：\n{key_features}\n\n现有专利冲突信息（已通过 claim chart 标识为高风险的元素，必须规避）：\n{high_risk_elements}\n\n请撰写一条中国发明专利的独立权利要求，要求：\n1. 采用「一种...，其特征在于：...」的标准格式\n2. 前序部分使用主题名称\n3. 特征部分按层次列出技术特征，编号使用分号分隔\n4. 保护范围尽可能宽，但必须包含所有 KeyFeatures\n5. 严格避开 high_risk_elements 中标识的现有特征\n\n直接输出权利要求文本，不要其他说明。",
+
+  "dependent_claims_system": "你是一名资深的中国专利代理师，擅长撰写从属权利要求作为防御层。从属权利要求应当从不同维度逐步限缩独立权利要求。",
+
+  "dependent_claims": "独立权利要求：\n{independent_claim}\n\nKey Features：\n{key_features}\n\n实施例：\n{embodiments}\n\n请撰写 {num_dependent} 条从属权利要求，要求：\n1. 每条从属权利要求都引用独立权利要求或前一条从属权利要求\n2. 覆盖不同的限缩维度（具体参数 / 优选实施方式 / 特定应用场景 / 附加功能）\n3. 严格按以下格式输出，每条独立编号：\n\n2. 根据权利要求 1 所述的...，其特征在于：...\n3. 根据权利要求 2 所述的...，其特征在于：...\n\n直接输出权利要求文本，不要其他说明。",
+
+  "section_system": "你是一名资深的中国专利代理师，撰写发明专利申请文件。语言风格要符合专利写作规范：技术-法律混合语言，准确、严谨、避免主观评价。",
+
+  "section_technical_field": "本发明的技术方案：{solution}\n\n请撰写「技术领域」部分，1-2 句即可。格式：本发明涉及...技术领域，具体涉及...。",
+
+  "section_background": "本发明要解决的技术问题：{problem}\n\n相关现有技术专利（用于背景技术铺垫）：\n{prior_patents}\n\n请撰写「背景技术」部分，要求：\n1. 介绍该技术领域的发展现状\n2. 引用 3-5 个相关现有专利（用「公开号 XXX 公开了...」的格式）\n3. 指出现有技术的不足，自然引出本发明要解决的问题\n4. 字数 400-600 字",
+
+  "section_invention_content": "技术问题：{problem}\n技术方案：{solution}\n独立权利要求：{independent_claim}\nKey Features：{key_features}\n\n请撰写「发明内容」部分，包含三个子部分：\n\n## 要解决的技术问题\n（描述本发明要解决的技术问题，与背景技术中的不足呼应）\n\n## 技术方案\n（详细描述技术方案，要点必须与权利要求书呼应。先描述独立权利要求对应的方案，再分述各从属权利要求对应的优选方案）\n\n## 有益效果\n（列出 3-5 条本发明带来的技术效果）",
+
+  "section_embodiments": "独立权利要求：{independent_claim}\n从属权利要求：\n{dependent_claims}\n实施例设想：\n{embodiments}\n\n请撰写「具体实施方式」部分，要求：\n1. 至少给出 3 个具体实施例\n2. 每个实施例对应不同的从属权利要求\n3. 描述要详细到本领域技术人员能够实施的程度\n4. 包含具体的参数、步骤、结构连接关系等\n5. 用「实施例 1」「实施例 2」分段",
+
+  "section_abstract": "技术方案：{solution}\n有益效果（前面已写）：{benefits}\n\n请撰写「说明书摘要」，严格要求：\n1. 不超过 300 字\n2. 包含技术领域、要解决的问题、技术方案要点、主要有益效果\n3. 不使用商业宣传性词汇",
+
+  "self_review_system": "你是一名中国国家知识产权局的发明专利审查员。请按照《专利审查指南》对申请文件进行审查，重点关注新颖性（A22.2）、创造性（A22.3）、说明书是否充分公开（A26.3）、权利要求是否清楚并以说明书为依据（A26.4）。",
+
+  "self_review": "请审查以下专利申请文件：\n\n{full_draft}\n\n参考的相关现有专利：\n{prior_patents_summary}\n\n请按以下 JSON 格式输出审查意见：\n```json\n{{\n  \"novelty_concerns\": [\"针对 A22.2 新颖性的具体问题\"],\n  \"inventiveness_concerns\": [\"针对 A22.3 创造性的具体问题（最常见）\"],\n  \"support_issues\": [\"针对 A26.3/A26.4 说明书支持的具体问题\"],\n  \"clarity_issues\": [\"权利要求保护范围是否清楚的问题\"],\n  \"formal_issues\": [\"格式问题（如术语不一致、编号错误）\"],\n  \"decision\": \"通过 | 小改 | 大改\",\n  \"key_recommendations\": [\"最重要的修改建议 top 3\"]\n}}\n```"
+}

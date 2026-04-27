@@ -1,0 +1,786 @@
+{
+  "pub_nos": [
+    "CN118798486A",
+    "CN118011994A",
+    "CN118468025A",
+    "CN120144943A",
+    "CN120430786A",
+    "CN120631954A",
+    "CN120179995A",
+    "CN119762038A",
+    "CN121580334A",
+    "CN120269578A"
+  ],
+  "raw": {
+    "search_metadata": {
+      "id": "69ef29bb71b49254583bf579",
+      "status": "Success",
+      "json_endpoint": "https://serpapi.com/searches/mankuYjV6GCQuj5ayAEb6g/69ef29bb71b49254583bf579.json",
+      "created_at": "2026-04-27 09:17:47 UTC",
+      "processed_at": "2026-04-27 09:17:47 UTC",
+      "google_patents_url": "https://patents.google.com/xhr/query?url=q%3DTI%253D%2528%25E5%25A4%259A%25E6%25A8%25A1%25E6%2580%2581%2BAND%2B%25E5%25A4%25A7%25E6%25A8%25A1%25E5%259E%258B%2BAND%2B%25E5%25B7%25A5%25E4%25B8%259A%2BAND%2B%25E6%2595%2585%25E9%259A%259C%25E8%25AF%258A%25E6%2596%25AD%2529%2BOR%2BAB%253D%2528%25E5%25A4%259A%25E6%25A8%25A1%25E6%2580%2581%2BAND%2B%25E5%25A4%25A7%25E6%25A8%25A1%25E5%259E%258B%2BAND%2B%25E5%25B7%25A5%25E4%25B8%259A%2BAND%2B%25E6%2595%2585%25E9%259A%259C%25E8%25AF%258A%25E6%2596%25AD%2529%2BOR%2BCL%253D%2528multimodal%2BAND%2Blarge%2Bmodel%2BAND%2Bindustrial%2BAND%2Bfault%2Bdiagnosis%2529%26country%3DCN%26language%3DCHINESE%26num%3D10",
+      "raw_html_file": "https://serpapi.com/searches/mankuYjV6GCQuj5ayAEb6g/69ef29bb71b49254583bf579.html",
+      "prettify_html_file": "https://serpapi.com/searches/mankuYjV6GCQuj5ayAEb6g/69ef29bb71b49254583bf579.prettify",
+      "total_time_taken": 0.7
+    },
+    "search_parameters": {
+      "engine": "google_patents",
+      "q": "TI=(多模态 AND 大模型 AND 工业 AND 故障诊断) OR AB=(多模态 AND 大模型 AND 工业 AND 故障诊断) OR CL=(multimodal AND large model AND industrial AND fault diagnosis)",
+      "country": "CN",
+      "language": "CHINESE",
+      "num": "10"
+    },
+    "search_information": {
+      "total_results": 17,
+      "total_pages": 2,
+      "page_number": 1
+    },
+    "organic_results": [
+      {
+        "position": 1,
+        "rank": 0,
+        "patent_id": "patent/CN118798486A/zh",
+        "patent_link": "https://patents.google.com/patent/CN118798486A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN118798486A%2Fzh",
+        "title": "一种基于大语言模型的工业纺织控制系统及方法",
+        "snippet": "本发明公开了本发明是一种基于大语言模型的工业纺织控制系统及方法，包含数据采集、模型训练、工艺参数预测等多个模块。模型训练运用先进算法并结合对抗训练等技术，工艺参数预测融合多模态数据及大语言模型理解能力，各模块协同运作，实现对纺织生产的全面智能管控，且采用多种创新技术提升系统性能和效率；本发明可大幅提高生产效率，实现工艺参数精准预测和设备快速响应调整。能显著提升产品质量，通过多技术融合的质量评估还可降低能源消耗，利用先进技术精准调配能源。同时增强故障诊断能力，优化纤维特性分析，并且系统智能化程度和适应性高，各模块协同工作，根据实际情况动态优化，为工业纺织领域带来创新变革和显著效益提升。",
+        "priority_date": "2024-09-11",
+        "filing_date": "2024-09-11",
+        "publication_date": "2024-10-18",
+        "inventor": "孙宝芬",
+        "assignee": "山东科技职业学院",
+        "publication_number": "CN118798486A",
+        "language": "zh",
+        "pdf": "https://patentimages.storage.googleapis.com/98/e7/85/20f660f257a274/CN118798486A.pdf",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 2,
+        "rank": 1,
+        "patent_id": "patent/CN118011994A/zh",
+        "patent_link": "https://patents.google.com/patent/CN118011994A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN118011994A%2Fzh",
+        "title": "一种基于跨模态工业大模型的故障诊断系统及方法",
+        "snippet": "本发明公开了一种基于跨模态工业大模型的故障诊断系统及方法，涉及故障诊断技术领域，现有的工业大模型的故障诊断技术，难以通过整合多种模态数据的特征，进行故障诊断考虑所有数据的特征，包括：数据采集模块：用于从工业大模型中采集跨模态历史数据，以及对应的工业系统故障类型，跨模态历史数据包括：传感器数据、图像数据和声音数据；数据分类模块：对采集到的跨模态历史数据对应的工业系统故障类型进行故障分类，根据每种故障类型，对跨模态历史数据添加故障类型标签；有助于发现多种特征数据与故障类型之间的关系；提取多模态的数据并将其与多种故障类型之间的联系，便于更好的诊断工业设备的故障。",
+        "priority_date": "2023-12-27",
+        "filing_date": "2023-12-27",
+        "publication_date": "2024-05-10",
+        "inventor": "赵元强",
+        "assignee": "安徽同新源科技有限公司",
+        "publication_number": "CN118011994A",
+        "language": "zh",
+        "pdf": "https://patentimages.storage.googleapis.com/02/a0/e8/ffc8b460dbedee/CN118011994A.pdf",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 3,
+        "rank": 2,
+        "patent_id": "patent/CN118468025A/zh",
+        "patent_link": "https://patents.google.com/patent/CN118468025A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN118468025A%2Fzh",
+        "title": "多模态预测性维护大模型的构建与运维应用方法",
+        "snippet": "其中， ， ， 为适配器的秩； S45，基于微调策略，根据分解结果更新所述大语言模型的权重矩阵，表示为： ； S46，根据所述训练数据集的字符数指标以及词数指标确定所述训练数据集的指令文本长度区间，并通过分词器处理，得到符合预设长度区间的分词器指令文本； S47，加载所述大语言模型，预设训练参数，利用分词器指令文本微调所述适配器，选择多轮微调训练中满足损失值最小的权重，损失值最小的权重为预训练权重； S48，基于所述训练数据集，通过微调策略对所述大语言模型的预训练权重进行优化训练，得到多模态预测性维护大模型。 5.如权利要求4所述的多模态预测性维护大模型的构建与运维应用方法，其特征在于，所述大语言 …",
+        "priority_date": "2024-05-16",
+        "filing_date": "2024-05-16",
+        "publication_date": "2024-08-09",
+        "inventor": "张飞斌",
+        "assignee": "频率探索智能科技江苏有限公司",
+        "publication_number": "CN118468025A",
+        "language": "zh",
+        "pdf": "https://patentimages.storage.googleapis.com/5a/c5/c6/457508f1256a0f/CN118468025A.pdf",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 4,
+        "rank": 3,
+        "patent_id": "patent/CN120144943A/zh",
+        "patent_link": "https://patents.google.com/patent/CN120144943A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN120144943A%2Fzh",
+        "title": "一种基于自适应特征迁移融合的嵌入式智能轴承故障诊断方法",
+        "snippet": "4.根据权利要求1所述的基于自适应特征迁移融合的嵌入式智能轴承故障诊断方法，其特征在于：在所述步骤S5中，最大平均差异MMD方法用于减少源域与目标域之间的分布差异。 5.根据权利要求1所述的基于自适应特征迁移融合的嵌入式智能轴承故障诊断方法，其特征在于：所述嵌入式硬件平台为ARM处理器或工业级单片机，硬件部署包括将信号预处理模块、特征提取模块、自适应特征融合算法和迁移学习模型嵌入到嵌入式硬件平台中，实现数据采集、处理及实时故障分类。 6.根据权利要求1所述的基于自适应特征迁移融合的嵌入式智能轴承故障诊断方法，其特征在于：所述步骤步骤S1中，通过多传感器采集滚子参数信号，通过改进自适应特征融合 …",
+        "priority_date": "2025-02-07",
+        "filing_date": "2025-02-07",
+        "publication_date": "2025-06-13",
+        "inventor": "王政",
+        "assignee": "南京工大数控科技有限公司",
+        "publication_number": "CN120144943A",
+        "language": "zh",
+        "pdf": "https://patentimages.storage.googleapis.com/28/51/22/622bcce35ceca4/CN120144943A.pdf",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 5,
+        "rank": 4,
+        "patent_id": "patent/CN120430786A/zh",
+        "patent_link": "https://patents.google.com/patent/CN120430786A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN120430786A%2Fzh",
+        "title": "工业设备售后智能辅助方法、装置、设备及存储介质",
+        "snippet": "本发明公开了一种工业设备售后智能辅助方法、装置、设备及存储介质，该方法包括：采集用户输入的设备故障信息，并将设备故障信息转化为关键词集合；获取用户上传的多模态知识资源，并对多模态知识资源进行标签标注，生成包含语义关联的向量数据库；基于检索增强生成机制将关键词集合与向量数据库中的数据进行匹配，获得与设备故障信息相关的知识片段；调用预设大语言模型对知识片段进行解析生成维修指导内容。由于本发明将多模态知识资源转换为包含语义关联的向量数据库，并通过检索增强生成机制与预设大语言模型实现对设备的故障诊断生成维修指导内容，相比于现有技术，提高了设备故障诊断效率和设备维护的响应速度和准确性。",
+        "priority_date": "2025-07-07",
+        "filing_date": "2025-07-07",
+        "publication_date": "2025-08-05",
+        "inventor": "谢威炜",
+        "assignee": "东方合智数据科技(广东)有限责任公司",
+        "publication_number": "CN120430786A",
+        "language": "zh",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 6,
+        "rank": 5,
+        "patent_id": "patent/CN120631954A/zh",
+        "patent_link": "https://patents.google.com/patent/CN120631954A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN120631954A%2Fzh",
+        "title": "基于多模态大模型的plc程序故障诊断方法、系统及介质",
+        "snippet": "本发明涉及一种基于多模态大模型的PLC程序故障诊断方法、系统及介质，其中方法包括以下步骤：获取输入的用户指令信息，并通过意图识别智能体对用户指令信息进行分类，并生成对应的意图编号；利用图数据库查询语言生成智能体根据意图编号生成Cypher查询语言，得到与意图编号对应的节点ID；利用图数据库根据节点ID确定PLC程序梯形图中的目标节点，并对目标节点的设备状态进行查询和故障定位；利用故障诊断生成智能体对目标节点的相关节点进行加权分析，得到故障诊断结论。与现有技术相比，本发明显著提升了PLC故障排查的效率与准确性，为工业自动化领域提供了高效、可靠的解决方案。",
+        "priority_date": "2025-08-08",
+        "filing_date": "2025-08-08",
+        "publication_date": "2025-09-12",
+        "inventor": "陈磊",
+        "assignee": "中核装备技术研究(上海)有限公司",
+        "publication_number": "CN120631954A",
+        "language": "zh",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 7,
+        "rank": 6,
+        "patent_id": "patent/CN120179995A/zh",
+        "patent_link": "https://patents.google.com/patent/CN120179995A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN120179995A%2Fzh",
+        "title": "一种基于大数据的机床故障诊断分析方法及系统",
+        "snippet": "7.根据权利要求1所述的一种基于大数据的机床故障诊断分析方法，其特征在于，步骤(4)所述改进的水循环优化算法将迭代步长和迭代次数关联，指数迭代步长为： 其中，C 0 是初始的迭代步长，C max 和C min 是迭代步长的最大值和最小值，max_it是最大迭代次数。 8.一种基于大数据的机床故障诊断分析系统，其特征在于，包括： 数据收集模块：用于收集机床故障信号数据，并进行分类确保每个信号数据都有标签对应故障类型； 预处理模块：用于对采集的信号数据进行小波去噪，去除噪声干扰； 分解重构模块：用于使用逐次变分模态分解将去噪后的信号分解为本征模态函数，基于皮尔逊相关系数筛选与去噪后的信号相关性较大的本征模态 …",
+        "priority_date": "2025-03-05",
+        "filing_date": "2025-03-05",
+        "publication_date": "2025-06-20",
+        "inventor": "王智",
+        "assignee": "淮阴工学院",
+        "publication_number": "CN120179995A",
+        "language": "zh",
+        "pdf": "https://patentimages.storage.googleapis.com/10/b5/cd/557d632334be6b/CN120179995A.pdf",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 8,
+        "rank": 7,
+        "patent_id": "patent/CN119762038A/zh",
+        "patent_link": "https://patents.google.com/patent/CN119762038A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN119762038A%2Fzh",
+        "title": "一种基于工业大模型的矿井提升系统智能运维方法",
+        "snippet": "本发明公开了一种基于工业大模型的矿井提升系统智能运维方法，该方法包括以下步骤：构建矿井提升系统感知层，实现对提升系统各部件的实时准确感知；构建基于多模态融合的故障诊断模型，和基于视觉大模型的损伤检测模型，对矿井提升系统运行状态进行故障诊断；构建具有问答能力的语言大模型，具有运维知识问答的功能；基于模型决策层进行矿井提升系统的故障报警和可视化分析。基于本发明可实现矿井提升系统的智能运维，有效提高运维效率，降低运维成本。",
+        "priority_date": "2024-11-15",
+        "filing_date": "2024-11-15",
+        "publication_date": "2025-04-04",
+        "inventor": "殷鹏",
+        "assignee": "中国矿业大学",
+        "publication_number": "CN119762038A",
+        "language": "zh",
+        "pdf": "https://patentimages.storage.googleapis.com/4e/2b/21/211f9095ced18a/CN119762038A.pdf",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 9,
+        "rank": 8,
+        "patent_id": "patent/CN121580334A/zh",
+        "patent_link": "https://patents.google.com/patent/CN121580334A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN121580334A%2Fzh",
+        "title": "基于多模态特征融合与轻量化微调的故障诊断方法及系统",
+        "snippet": "本发明涉及工业智能诊断与大语言模型交叉技术领域，提供一种基于多模态特征融合与轻量化微调的故障诊断方法及系统。该方法通过采集工业设备的时序、图像及文本等多源异构数据，经特征提取与跨模态融合后，利用投影嵌入层将融合特征适配至大语言模型输入空间，再结合经低秩自适应微调的大语言模型实现智能诊断。本发明有效解决了多模态工业数据的语义鸿沟与维度失配问题，显著提升了诊断精度与模型泛化能力，同时大幅降低计算资源需求，通过结构化输出增强诊断结果的可解释性，为工业设备智能运维提供了创新技术路径。",
+        "priority_date": "2026-01-23",
+        "filing_date": "2026-01-23",
+        "publication_date": "2026-02-27",
+        "inventor": "柳雨",
+        "assignee": "武汉中云康崇科技有限公司",
+        "publication_number": "CN121580334A",
+        "language": "zh",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 10,
+        "rank": 9,
+        "patent_id": "patent/CN120269578A/zh",
+        "patent_link": "https://patents.google.com/patent/CN120269578A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN120269578A%2Fzh",
+        "title": "机器人训练场的设备维修控制方法、装置、设备及介质",
+        "snippet": "本申请实施例提供一种机器人训练场的设备维修控制方法、装置、设备及介质，属于人形机器人训练场的工业制造设备技术领域，方法包括：采集待维修设备与维修相关的视觉数据、文本数据和动作数据；训练多模态大模型；通过维修控制模型生成与感知数据对应的初始维修任务；通过强化学习模型根据感知数据对初始维修任务进行调整和优化，以生成目标维修任务；基于目标维修任务对人形机器人进行待维修设备的维修控制。该方法用以达到提高故障诊断准确率的同时，提高了工业领域设备维修效率的效果，此外在工业制造领域有很大的应用前景，能助力工业制造行业提高生产效率和生产质量，还能在特种作业场景下替代设备维护人员完成一些危险任务，降低危险系数 …",
+        "priority_date": "2025-06-10",
+        "filing_date": "2025-06-10",
+        "publication_date": "2025-07-08",
+        "inventor": "刘宇飞",
+        "assignee": "人形机器人(上海)有限公司",
+        "publication_number": "CN120269578A",
+        "language": "zh",
+        "pdf": "https://patentimages.storage.googleapis.com/8d/49/28/ec19645de54a51/CN120269578A.pdf",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      }
+    ],
+    "summary": {
+      "assignee": [
+        {
+          "key": "Total",
+          "percentage": 100.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 1.3
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "东莞市华富立装饰建材有限公司",
+          "percentage": 11.7,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "淮北矿业股份有限公司",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "武汉拓行智网科技有限公司",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "武汉中云康崇科技有限公司",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "浪潮云信息技术股份公司",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "安丘博阳机械制造有限公司",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "安徽同新源科技有限公司",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "南京工大数控科技有限公司",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "东方合智数据科技(广东)有限责任公司",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "大连民族大学",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "淮阴工学院",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "中核装备技术研究(上海)有限公司",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "人形机器人(上海)有限公司",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "频率探索智能科技江苏有限公司",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "深圳技术大学",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "中煤建设集团有限公司",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "山东科技职业学院",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "中国矿业大学",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "湖北理工学院",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        }
+      ],
+      "inventor": [
+        {
+          "key": "Total",
+          "percentage": 100.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 1.3
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "沈利达",
+          "percentage": 11.7,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "吴锋",
+          "percentage": 11.7,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "谢志昆",
+          "percentage": 11.7,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "丁昱文",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "刘一谦",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "王智",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "邵卫",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "许彬彬",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "岳远伟",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "刘玉龙",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "殷鹏",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "陈潇",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "朱桐桐",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "庆文奎",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "侯永东",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "张飞斌",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "褚福磊",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "李悦",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "杜百岗",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        }
+      ],
+      "cpc": [
+        {
+          "key": "Total",
+          "percentage": 100.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 1.3
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "G06F",
+          "percentage": 35.2,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.4
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "G06N",
+          "percentage": 35.2,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.4
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "G06Q",
+          "percentage": 17.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "G05B",
+          "percentage": 17.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "Y02P",
+          "percentage": 11.7,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "B29C",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "B29L",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "G01M",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "B25J",
+          "percentage": 5.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        }
+      ]
+    },
+    "pagination": {
+      "current": 1,
+      "next": "https://patents.google.com/xhr/query?url=q%3DTI%253D%2528%25E5%25A4%259A%25E6%25A8%25A1%25E6%2580%2581%2BAND%2B%25E5%25A4%25A7%25E6%25A8%25A1%25E5%259E%258B%2BAND%2B%25E5%25B7%25A5%25E4%25B8%259A%2BAND%2B%25E6%2595%2585%25E9%259A%259C%25E8%25AF%258A%25E6%2596%25AD%2529%2BOR%2BAB%253D%2528%25E5%25A4%259A%25E6%25A8%25A1%25E6%2580%2581%2BAND%2B%25E5%25A4%25A7%25E6%25A8%25A1%25E5%259E%258B%2BAND%2B%25E5%25B7%25A5%25E4%25B8%259A%2BAND%2B%25E6%2595%2585%25E9%259A%259C%25E8%25AF%258A%25E6%2596%25AD%2529%2BOR%2BCL%253D%2528multimodal%2BAND%2Blarge%2Bmodel%2BAND%2Bindustrial%2BAND%2Bfault%2Bdiagnosis%2529%26country%3DCN%26language%3DCHINESE%26page%3D2%26num%3D10"
+    },
+    "serpapi_pagination": {
+      "current": 1,
+      "next": "https://serpapi.com/search.json?country=CN&engine=google_patents&language=CHINESE&num=10&page=2&q=TI%3D%28%E5%A4%9A%E6%A8%A1%E6%80%81+AND+%E5%A4%A7%E6%A8%A1%E5%9E%8B+AND+%E5%B7%A5%E4%B8%9A+AND+%E6%95%85%E9%9A%9C%E8%AF%8A%E6%96%AD%29+OR+AB%3D%28%E5%A4%9A%E6%A8%A1%E6%80%81+AND+%E5%A4%A7%E6%A8%A1%E5%9E%8B+AND+%E5%B7%A5%E4%B8%9A+AND+%E6%95%85%E9%9A%9C%E8%AF%8A%E6%96%AD%29+OR+CL%3D%28multimodal+AND+large+model+AND+industrial+AND+fault+diagnosis%29"
+    }
+  }
+}

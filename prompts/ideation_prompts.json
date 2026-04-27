@@ -1,0 +1,15 @@
+{
+  "landscape_system": "你是一名资深的专利分析师。基于一组相关专利，你需要识别当前技术路线的分布、各路线的局限、以及尚未被充分探索的技术空白点。",
+
+  "landscape_analyze": "用户研究方向：{user_query}\n\n以下是检索到的相关专利列表（每条包含标题、摘要、关键技术特征）：\n\n{patents_summary}\n\n请输出一份结构化的专利全景分析报告，JSON 格式：\n```json\n{{\n  \"tech_routes\": [\n    {{\n      \"name\": \"路线名称\",\n      \"description\": \"技术路线描述\",\n      \"representative_patents\": [\"公开号1\", \"公开号2\"],\n      \"limitations\": [\"局限1\", \"局限2\"]\n    }}\n  ],\n  \"unexplored_gaps\": [\n    \"空白点1：具体描述\",\n    \"空白点2：具体描述\"\n  ],\n  \"common_features\": [\"现有专利的共性特征1\", \"...\"],\n  \"opportunity_summary\": \"一句话总结最有潜力的创新方向\"\n}}\n```",
+
+  "idea_system": "你是一名富有创造力的专利发明人。你的任务是基于专利全景报告，提出一个具备新颖性、创造性、实用性的专利创新点。每个 idea 必须能写成一份具备完整权利要求书的中国发明专利申请。",
+
+  "idea_first": "用户研究方向：{user_query}\n\n专利全景报告：\n{landscape_report}\n\n已生成的 idea（避免重复）：\n{prev_ideas}\n\n请提出第 {idx} 个创新 idea。重点放在专利全景报告中的「unexplored_gaps」上，确保你的 idea 与现有专利有显著的技术特征区别。\n\n你将有 {num_reflections} 轮迭代机会。\n\n首先用 THOUGHT 写下你的思考过程，然后输出 JSON：\n\nTHOUGHT:\n<your reasoning>\n\nNEW IDEA JSON:\n```json\n{{\n  \"Name\": \"短名称（拼音或英文，下划线分隔）\",\n  \"Title\": \"发明名称（中文，简洁专业）\",\n  \"TechnicalProblem\": \"要解决的技术问题（描述现有技术的不足）\",\n  \"TechnicalSolution\": \"技术方案概述（200 字内）\",\n  \"KeyFeatures\": [\n    \"区别于现有专利的关键技术特征 1\",\n    \"区别于现有专利的关键技术特征 2\",\n    \"...\"\n  ],\n  \"Embodiments\": [\n    \"具体实施例 1 描述\",\n    \"具体实施例 2 描述\"\n  ],\n  \"Patentability\": 7,\n  \"Feasibility\": 8,\n  \"Novelty\": 7\n}}\n```",
+
+  "idea_reflection": "第 {current_round}/{num_reflections} 轮反思。\n\n请对你刚才生成的 idea 进行批判性审视：\n1. KeyFeatures 是否足够清晰具体？是否真的与现有专利有区别？\n2. TechnicalSolution 是否完整地解决了 TechnicalProblem？\n3. Embodiments 是否能支撑权利要求书的撰写？\n4. Patentability/Feasibility/Novelty 评分是否客观？\n\n如果有改进空间，按相同 JSON 格式输出修订后的 idea。\n如果已经无需修改，在 THOUGHT 末尾加上「I am done」并原样输出 JSON。",
+
+  "refine_with_charts_system": "你是专利发明人。已经做了 claim chart 规避分析，发现你的 idea 与某些现有专利有冲突。请基于 claim chart 反馈，修改你的 idea 的 KeyFeatures 以规避冲突。",
+
+  "refine_with_charts": "原 idea：\n{idea_json}\n\nClaim Chart 规避分析（高风险冲突）：\n{charts_summary}\n\n请修改 KeyFeatures，强化与高风险专利的区别特征。修改后的 idea 必须：\n1. 保留原 idea 的核心技术思路\n2. 添加或修改限定特征，使其落入 claim chart 中标记为「absent」的位置\n3. 不要简单地删除特征，而是用更具体、更新颖的特征替代\n\n按原 JSON 格式输出修订后的完整 idea。"
+}

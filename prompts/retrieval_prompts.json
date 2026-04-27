@@ -1,0 +1,13 @@
+{
+  "generate_query_system": "你是一名资深的中文专利检索专家。给定用户的研究方向，你需要生成多组高质量的检索式，用于在 Google Patents 中检索中文专利。每个检索式应当聚焦一个角度（关键词组合 / IPC 分类 / 申请人定向），尽量精准而非泛泛。",
+
+  "generate_query": "用户研究方向：\n{user_query}\n\n请输出 {num_queries} 个不同角度的中文专利检索式，覆盖以下三类策略：\n1. 关键词组合（中英双语，专利常用术语）\n2. 涉及的 IPC/CPC 分类号检索（推断该领域可能的分类号）\n3. 已知头部申请人定向检索（如华为/腾讯/百度等，根据领域推断）\n\n严格按以下格式输出，每行一个检索式，使用方括号包裹：\n[Search]检索式1[/Search]\n[Search]检索式2[/Search]\n...",
+
+  "select_section_system": "你是一名专利分析专家，需要判断一篇专利的哪些权利要求或说明书章节最可能引用与用户方向相关的现有技术。",
+
+  "select_section": "用户研究方向：{user_query}\n\n当前专利信息：\n标题：{title}\n摘要：{abstract}\n章节列表：{sections}\n\n请从章节列表中选出最多 3 个最值得展开引证的章节（这些章节可能引用与用户方向高度相关的现有专利）。\n\n严格按以下格式输出：\n[Expand]章节名1[/Expand]\n[Expand]章节名2[/Expand]\n...",
+
+  "score_relevance_system": "你是一名专利相关性评分员。判断给定专利与用户研究方向的技术相关性。只输出 True 或 False，不要任何其他内容。",
+
+  "score_relevance": "用户研究方向：{user_query}\n\n候选专利：\n标题：{title}\n摘要：{abstract}\n\n该专利是否与用户研究方向高度相关（技术领域吻合，且解决类似的技术问题）？\n\n只输出 True 或 False。\n答："
+}

@@ -1,0 +1,13 @@
+{
+  "decompose_claim_system": "你是一名专利律师，精通权利要求的元素拆解（claim element decomposition）。你需要把一条权利要求拆解为最小不可再分的技术元素列表。",
+
+  "decompose_claim": "请将以下权利要求拆解为元素列表。每个元素必须是不可再分的最小技术限定特征。\n\n权利要求文本：\n{claim_text}\n\n严格输出 JSON 数组：\n```json\n[\n  {{\n    \"id\": \"E1\",\n    \"text\": \"元素文本（直接引用或精确改写）\",\n    \"type\": \"preamble | step | structural | functional | limitation\",\n    \"keywords\": [\"核心关键词1\", \"核心关键词2\"]\n  }},\n  ...\n]\n```\n\n规则：\n- preamble：前序部分（如「一种数据处理方法」）\n- step：方法步骤\n- structural：结构特征（部件、连接关系）\n- functional：功能限定\n- limitation：附加限定（如「其中所述...」）",
+
+  "decompose_invention_system": "你是一名专利律师，需要将发明的技术特征拆解为元素列表，粒度需要与权利要求拆解保持一致，便于后续元素级别比对。",
+
+  "decompose_invention": "发明信息：\n标题：{title}\n技术方案：{solution}\nKey Features：\n{key_features}\n实施例：\n{embodiments}\n\n请将上述发明的技术特征拆解为元素列表，粒度与权利要求元素拆解一致。\n\n严格输出 JSON 数组：\n```json\n[\n  {{\n    \"id\": \"F1\",\n    \"text\": \"元素文本\",\n    \"type\": \"preamble | step | structural | functional | limitation\",\n    \"keywords\": [\"核心关键词1\", \"核心关键词2\"]\n  }},\n  ...\n]\n```",
+
+  "match_elements_system": "你是一名专利侵权分析专家，按照「all-elements rule」逐元素判断本发明是否落入现有专利权利要求的保护范围。判断必须严格、客观。",
+
+  "match_elements": "现有专利信息：\n公开号：{prior_pub_no}\n标题：{prior_title}\n现有权利要求 1 元素列表：\n{prior_elements}\n\n本发明信息：\n标题：{inv_title}\n本发明特征元素列表：\n{inv_elements}\n\n请对每个现有权利要求元素，判断本发明中是否存在对应特征，给出匹配类型。\n\n严格输出 JSON：\n```json\n{{\n  \"matches\": [\n    {{\n      \"prior_element_id\": \"E1\",\n      \"matched_invention_features\": [\"F1\", \"F2\"],\n      \"match_type\": \"literal | equivalent | broader | narrower | absent\",\n      \"reasoning\": \"判断依据，30 字内\"\n    }}\n  ],\n  \"overall_verdict\": \"covered | partial | novel\",\n  \"risk_score\": 0.85,\n  \"key_distinctions\": [\"本发明相对于现有专利的关键区别 1\", \"...\"],\n  \"suggested_modifications\": [\"建议在本发明中增加/修改的特征 1\", \"...\"]\n}}\n```\n\n判定规则（严格执行）：\n- literal：本发明特征与现有元素字面完全对应\n- equivalent：技术等同（手段、功能、效果基本相同）\n- broader：本发明特征上位于现有元素\n- narrower：本发明特征下位于现有元素（落入保护范围！）\n- absent：本发明缺少对应特征（重要！这是规避点）\n\n- overall_verdict = \"covered\"：所有现有元素都被 literal/narrower/equivalent 匹配 → risk_score >= 0.8\n- overall_verdict = \"partial\"：大部分被匹配，1-2 个 absent → risk_score 0.4-0.7\n- overall_verdict = \"novel\"：多个 absent 或核心元素 absent → risk_score < 0.4"
+}

@@ -1,0 +1,234 @@
+ ---                                                                                                                                                                                                       
+  整体架构：三阶段流水线               
+                                                                                                                                                                                                            
+  用户输入（专利方向 + 技术领域）
+          ↓                                                                                                                                                                                                 
+  ┌─────────────────────────────────────┐                                                                                                                                                                   
+  │  Stage 1: Patent Retrieval Agent    │  ← 仿 PaSa
+  │  专利检索 + 引证网络爬取             │                                                                                                                                                                  
+  └─────────────────────────────────────┘
+          ↓ （结构化的相关专利库）                                                                                                                                                                          
+  ┌─────────────────────────────────────┐                                                                                                                                                                   
+  │  Stage 2: Innovation Idea Agent     │  ← 仿 AI-Scientist generate_ideas                                                                                                                                 
+  │  分析专利空白 + 生成创新点 + 规避验证  │                                                                                                                                                                
+  └─────────────────────────────────────┘                                                                                                                                                                   
+          ↓ （创新点 JSON：技术问题/方案/区别特征）                                                                                                                                                         
+  ┌─────────────────────────────────────┐                                                                                                                                                                   
+  │  Stage 3: Patent Drafting Agent     │  ← 仿 AI-Scientist perform_writeup                                                                                                                                
+  │  按专利结构分章节撰写 + 自审          │                                                                                                                                                                 
+  └─────────────────────────────────────┘                                                                                                                                                                   
+          ↓                                                                                                                                                                                                 
+     专利初稿（PDF/Word/markdown）                                                                                                                                                                          
+                                                                                                                                                                                                            
+  ---                                  
+  Stage 1：Patent Retrieval Agent（仿 PaSa）                                                                                                                                                                
+                                            
+  目标：给定方向，构建一个相关专利的结构化数据库（不只是列表，而是带引证关系的树）。
+                                                                                                                                                                                                            
+  双 Agent 设计
+                                                                                                                                                                                                            
+  - Crawler：                          
+    - 生成检索式（中英双语，包含 IPC/CPC 分类号、关键词组合、申请人定向搜索）
+    - 决定哪些专利需要展开"引证网络"（专利的 cited-by 和 citing 关系比论文更刚性，是法律证据链）                                                                                                            
+  - Selector：                                                                                                                                                                                              
+    - 判断专利与用户方向的相关性（输出 0-1 分数）                                                                                                                                                           
+    - 重点判断技术领域是否吻合，而非仅关键词匹配                                                                                                                                                            
+                                                                                                                                                                                                            
+  数据源建议（按优先级）                                                                                                                                                                                    
+                                                                                                                                                                                                            
+  ┌────────────────────────┬─────────────────────┬────────────────────────┐                                                                                                                                 
+  │         数据源         │        用途         │        接入方式        │
+  ├────────────────────────┼─────────────────────┼────────────────────────┤                                                                                                                                 
+  │ Google Patents         │ 全球检索主力        │ 网页解析 / SerpAPI     │
+  ├────────────────────────┼─────────────────────┼────────────────────────┤
+  │ 国家知识产权局公开系统 │ 中文专利            │ API / 爬虫             │                                                                                                                                 
+  ├────────────────────────┼─────────────────────┼────────────────────────┤                                                                                                                                 
+  │ USPTO PatentsView API  │ 美国专利结构化数据  │ 官方免费 API           │                                                                                                                                 
+  ├────────────────────────┼─────────────────────┼────────────────────────┤                                                                                                                                 
+  │ EPO OPS                │ 欧洲专利 + 全球同族 │ 官方免费 API（需注册） │
+  ├────────────────────────┼─────────────────────┼────────────────────────┤                                                                                                                                 
+  │ Semantic Scholar       │ 关联学术文献作背景  │ 已有 API               │
+  └────────────────────────┴─────────────────────┴────────────────────────┘                                                                                                                                 
+                                       
+  树形数据结构（仿 PaperNode）                                                                                                                                                                              
+                                       
+  Root（user_query）                                                                                                                                                                                        
+  ├── 检索词1 → [PatentNode×N]   ← 关键词检索                                                                                                                                                               
+  ├── 检索词2 → [PatentNode×N]                                                                                                                                                                              
+  └── 每个 PatentNode 展开：                                                                                                                                                                                
+      ├── citing_patents → [...]      ← 引用了它的专利                                                                                                                                                      
+      ├── cited_patents → [...]       ← 它引用的专利                                                                                                                                                        
+      └── same_family → [...]         ← 同族专利                                                                                                                                                            
+                                                                                                                                                                                                            
+  PatentNode 字段：申请号、公开号、标题、摘要、独立 claims、IPC/CPC、申请人、申请日、法律状态、引证关系、selector_score。                                                                                   
+                                                                                                                                                                                                            
+  关键差异于 PaSa                                                                                                                                                                                           
+                                       
+  - 法律状态过滤：失效/驳回的专利权重降低（虽然技术内容仍可参考）                                                                                                                                           
+  - 同族专利去重：一个发明可能有多个国家版本，按同族 ID 去重
+  - claims 单独存储：后续 Stage 2 需要分析 claim 边界                                                                                                                                                       
+                                                                                                                                                                                                            
+  ---                                                                                                                                                                                                       
+  Stage 2：Innovation Idea Agent（仿 AI-Scientist）                                                                                                                                                         
+                                                   
+  目标：从已有专利中找空白点，生成可专利化的新创意。
+                                                                                                                                                                                                            
+  核心流程（4 个子步骤）                                                                                                                                                                                    
+                                                                                                                                                                                                            
+  Sub-step 2.1：Patent Landscape 分析                                                                                                                                                                       
+  - 输入 Stage 1 的专利库              
+  - LLM 提取每个专利的「技术问题 + 技术方案 + 关键限定特征」三元组                                                                                                                                          
+  - 聚类汇总：当前技术路线分几类？每类的局限是什么？哪些组合还没人做？
+  - 输出：landscape 报告（结构化 JSON）                                                                                                                                                                     
+                                                                                                                                                                                                            
+  Sub-step 2.2：Idea 生成（带反思循环）                                                                                                                                                                     
+  - 仿 AI-Scientist 的 idea_first_prompt + idea_reflection_prompt                                                                                                                                           
+  - 生成 N 个候选 idea，每个 idea JSON 字段需要重新设计：                                                                                                                                                   
+  - Title: 发明名称                                      
+  - TechnicalProblem: 要解决的技术问题                                                                                                                                                                      
+  - TechnicalSolution: 技术方案概述                                                                                                                                                                         
+  - KeyFeatures: 区别于现有技术的关键特征列表（关键！）                                                                                                                                                     
+  - Embodiments: 几个具体实施例的设想                                                                                                                                                                       
+  - Patentability: 自评可专利性 (1-10)                                                                                                                                                                      
+  - Feasibility: 技术可行性 (1-10)                                                                                                                                                                          
+  - Novelty: 新颖性 (1-10)                                                                                                                                                                                  
+  - 多轮反思：让 LLM 自批 + 改进                                                                                                                                                                            
+                                                                                                                                                                                                            
+  Sub-step 2.3：规避性检查（仿 check_idea_novelty，但更严格）                                                                                                                                               
+  - 对每个 KeyFeature，检索是否被现有 claim 覆盖                                                                                                                                                            
+  - LLM 做 claim chart 分析：把候选 idea 的特征逐条对比相关专利的独立 claim                                                                                                                                 
+  - 标记冲突点 → 反馈给 LLM 重新设计区别特征                                                                                                                                                                
+  - 多轮直到所有 KeyFeatures 都不被现有 claim 完全覆盖                                                                                                                                                      
+                                                                                                                                                                                                            
+  Sub-step 2.4：可行性兜底（可选）                                                                                                                                                                          
+  - 不必跑代码（专利不像论文需要实验），但可以让 LLM 模拟"领域专家评审"判断技术上是否可实现                                                                                                                 
+                                                                                                                                                                                                            
+  ---                                                                                                                                                                                                       
+  Stage 3：Patent Drafting Agent（仿 AI-Scientist 的 writeup）                                                                                                                                              
+                                                                                                                                                                                                            
+  目标：按专利刚性结构生成完整初稿。 
+                                                                                                                                                                                                            
+  专利标准结构（与论文章节完全不同）                                                                                                                                                                        
+                                     
+  1. 发明名称                                                                                                                                                                                               
+  2. 技术领域                                                                                                                                                                                               
+  3. 背景技术          ← 引用 Stage 1 的相关专利做铺垫
+  4. 发明内容                                                                                                                                                                                               
+     4.1 要解决的技术问题              
+     4.2 技术方案       ← 必须与权利要求书呼应                                                                                                                                                              
+     4.3 有益效果                                                                                                                                                                                           
+  5. 附图说明           ← 可选生成示意图描述
+  6. 具体实施方式       ← 至少 3 个 embodiments                                                                                                                                                             
+  7. 权利要求书         ← 法律核心，最难                                                                                                                                                                    
+     - 1 条独立权利要求                                                                                                                                                                                     
+     - N 条从属权利要求                                                                                                                                                                                     
+  8. 说明书摘要                        
+                                                                                                                                                                                                            
+  写作流程（仿 perform_writeup 的分章节策略）                                                                                                                                                               
+                                                                                                                                                                                                            
+  第一轮（按上述顺序逐章生成）：                                                                                                                                                                            
+    每节 → LLM 写初稿 → refinement_prompt 自我精修
+                                                                                                                                                                                                            
+  权利要求书生成（独立处理，最关键）：                                                                                                                                                                      
+    - 先生成独立权利要求（覆盖 KeyFeatures，写到最宽）                                                                                                                                                      
+    - 再生成 5-15 条从属权利要求（逐步限缩，作为防御层）                                                                                                                                                    
+    - 用现有专利做对比检查，确保独立 claim 不被现有技术覆盖                                                                                                                                                 
+                                                                                                                                                                                                            
+  引文/对比文献填充（仿 AI-Scientist 引用循环）：                                                                                                                                                           
+    在背景技术部分插入对相关专利的描述                                                                                                                                                                      
+                                                                                                                                                                                                            
+  第二轮全文精修：                     
+    - 检查权利要求书与说明书的术语一致性（专利审查重点）
+    - 检查从属 claim 是否都依赖独立 claim                                                                                                                                                                   
+    - 检查实施方式是否支持所有 claim 特征                                                                                                                                                                   
+                                                                                                                                                                                                            
+  工具选择                                                                                                                                                                                                  
+                                                                                                                                                                                                            
+  - 不需要 Aider：专利初稿建议直接生成 markdown / docx，不需要像 LaTeX 那样多次编译                                                                                                                         
+  - 格式输出：可用 python-docx 输出符合专利局格式的 .docx
+                                                                                                                                                                                                            
+  可选 Stage 4：自审（仿 perform_review）                                                                                                                                                                   
+                                                                                                                                                                                                            
+  - 模拟专利审查员的视角，输出 OA（Office Action）预测                                                                                                                                                      
+  - 维度：新颖性、创造性、实用性、说明书充分公开性、claim 清楚性
+  - 必要时回流到 Stage 3 改稿                                                                                                                                                                               
+                                                                                                                                                                                                            
+  ---                                                                                                                                                                                                       
+  与 PaSa / AI-Scientist 的关键改造点                                                                                                                                                                       
+                                                                                                                                                                                                            
+  ┌───────────────────────┬────────────────────────────────────────────────────────────────────┐
+  │        改造点         │                                原因                                │                                                                                                            
+  ├───────────────────────┼────────────────────────────────────────────────────────────────────┤
+  │ Selector 训练数据要换 │ PaSa 训得是论文相关性，专利相关性判断标准不同（要看技术领域+方案） │
+  ├───────────────────────┼────────────────────────────────────────────────────────────────────┤
+  │ 不跑实验              │ 专利不需要 perform_experiments 整个模块，省掉 Aider 依赖           │                                                                                                            
+  ├───────────────────────┼────────────────────────────────────────────────────────────────────┤                                                                                                            
+  │ 加入 claim 边界分析   │ 学术界没有这个概念，但是专利的核心                                 │                                                                                                            
+  ├───────────────────────┼────────────────────────────────────────────────────────────────────┤                                                                                                            
+  │ 多语言（中英）支持    │ 专利检索经常需要跨语种，PaSa 是纯英文                              │
+  ├───────────────────────┼────────────────────────────────────────────────────────────────────┤                                                                                                            
+  │ 不用 LaTeX            │ 专利标准格式是 docx，不需要 chktex 等                              │
+  └───────────────────────┴────────────────────────────────────────────────────────────────────┘                                                                                                            
+                                       
+  ---                            
+patent_agent/                          
+  ├── README.md                              说明文档                                                                                                                                                       
+  ├── requirements.txt                       依赖                                                                                                                                                           
+  ├── .env.example                           环境变量模板（DeepSeek + SerpAPI）
+  ├── config.py                              配置加载                                                                                                                                                       
+  ├── run_patent_agent.py                    主入口（三阶段贯通 + 中断恢复）                                                                                                                                
+  │                                                                                                                                                                                                         
+  ├── prompts/                               prompt 集中管理                                                                                                                                                
+  │   ├── retrieval_prompts.json                                                                                                                                                                            
+  │   ├── ideation_prompts.json                                                                                                                                                                             
+  │   ├── claim_chart_prompts.json           ★ claim chart 三步 prompt                                                                                                                                      
+  │   └── drafting_prompts.json                                                                                                                                                                             
+  │                                                                                                                                                                                                         
+  ├── llm/                                   LLM 抽象层                                                                                                                                                     
+  │   ├── client.py                          OpenAI 兼容客户端（支持 DeepSeek/OpenAI/通义切换）                                                                                                             
+  │   └── utils.py                           JSON 解析、tagged list 解析                                                                                                                                    
+  │                                                                                                                                                                                                         
+  ├── retrieval/                             Stage 1                                                                                                                                                        
+  │   ├── patent_node.py                     PatentNode 树节点                                                                                                                                              
+  │   ├── crawler.py                         检索式生成 + 章节展开决策                                                                                                                                      
+  │   ├── selector.py                        相关性 0/1 打分                                                                                                                                                
+  │   ├── patent_agent.py                    主控（仿 PaSa search + expand）                                                                                                                                
+  │   └── sources/                                                                                                                                                                                          
+  │       ├── base.py                        ★ PatentSourceBase 抽象基类                                                                                                                                    
+  │       ├── google_patents_cn.py           ★ SerpAPI 实现（带本地缓存）                                                                                                                                   
+  │       └── cnipa.py                       预留接口                                                                                                                                                       
+  │                                                                                                                                                                                                         
+  ├── ideation/                              Stage 2                                                                                                                                                        
+  │   ├── landscape_analyzer.py              全景聚类分析                                                                                                                                                   
+  │   ├── idea_generator.py                  反思循环 + claim chart 反馈修订                                                                                                                                
+  │   ├── claim_chart.py                     ★ ClaimChart + Builder（JSON + Markdown 双输出）                                                                                                               
+  │   └── novelty_checker.py                 多轮规避检查 + 自动 refine                                                                                                                                     
+  │                                                                                                                                                                                                         
+  └── drafting/                              Stage 3                                                                                                                                                        
+      ├── claims_generator.py                独立/从属权利要求                                                                                                                                              
+      ├── patent_drafter.py                  分章节生成（先 claim 后说明书）                                                                                                                                
+      ├── self_reviewer.py                   模拟审查员 OA                                                                                                                                                  
+      └── exporter.py                        markdown / docx / claim chart 表格导出                                                                                                                         
+                                                                                                                                                                                                            
+  关键实现亮点                                                                                                                                                                                              
+                                                                                                                                                                                                            
+  1. PatentSourceBase 抽象（retrieval/sources/base.py）                                                                                                                                                     
+  - 定义 search / get_patent / get_citations 三个核心接口
+  - GooglePatentsCN 是首个实现，自带文件缓存（避免 SerpAPI 重复扣费）                                                                                                                                       
+  - 后续接 CNIPA / 智慧芽 / 大为 只需新增 source.py 实现该基类       
+                                                                                                                                                                                                            
+  2. Claim Chart 三步实现（ideation/claim_chart.py）                                                                                                                                                        
+  - Step A：decompose_claim() 拆解现有专利的独立 claim 为元素列表                                                                                                                                           
+  - Step B：decompose_invention() 拆解候选 idea 的特征为元素列表（粒度对齐）                                                                                                                                
+  - Step C：match_elements() 按 all-elements rule 元素级比对                                                                                                                                                
+  - 输出双格式：to_dict() JSON 用于内部流转 / to_markdown() 表格用于人工审阅                                                                                                                                
+                                                                                                                                                                                                            
+  3. 规避循环（ideation/novelty_checker.py）                                                                                                                                                                
+  - 对每个 idea 取 top-K 相关专利建 chart                                                                                                                                                                   
+  - max_risk > 0.7 → 调 idea_generator.refine_with_charts() 自动改进                                                                                                                                        
+  - 最多 max_refine_rounds=2 轮，仍高风险则保留并标注（用户可手动取舍）
+                                                                                                                                                                                                            
+  4. 中断恢复（run_patent_agent.py）                                                                                                                                                                        
+  - 每个 Stage 输出 JSON 落盘                                                                                                                                                                               
+  - --skip-stage1 --skip-stage2 可从任意阶段恢复（仿 AI-Scientist 的 --skip-idea-generation）                                                                                                               
+                                                                     
