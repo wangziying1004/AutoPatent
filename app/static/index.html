@@ -12,35 +12,33 @@
   <div id="app">
     <header class="topbar">
       <h1>🔬 Patent Innovation Agent</h1>
-      <div class="status-pill" :class="'status-' + statusClass">
-        {{ statusLabel }}
-      </div>
+      <div class="status-pill" :class="'status-' + statusClass">{{ statusLabel }}</div>
     </header>
 
+    <!-- ── Input ── -->
     <section class="input-bar" v-if="!hasRunStarted || canStartNew">
-      <textarea
-        v-model="direction"
-        :disabled="isRunning"
-        rows="2"
-        placeholder="请输入专利方向，如：基于多模态大模型的工业设备故障诊断"
-      ></textarea>
+      <textarea v-model="direction" :disabled="isRunning" rows="2"
+        placeholder="请输入专利方向，如：基于多模态大模型的工业设备故障诊断"></textarea>
       <div class="input-controls">
         <details class="advanced">
           <summary>高级参数</summary>
           <div class="adv-grid">
-            <label>检索词数 <input type="number" v-model.number="hp.search_queries" min="1" max="10"></label>
-            <label>每词召回 <input type="number" v-model.number="hp.search_patents_per_query" min="10" max="50"></label>
+            <label>专利检索词数 <input type="number" v-model.number="hp.search_queries" min="1" max="10"></label>
+            <label>每词专利召回 <input type="number" v-model.number="hp.search_patents_per_query" min="10" max="50"></label>
             <label>引证展开层数 <input type="number" v-model.number="hp.expand_layers" min="0" max="3"></label>
+            <label>学术检索词数 <input type="number" v-model.number="hp.paper_search_queries" min="1" max="6"></label>
+            <label>每词论文召回 <input type="number" v-model.number="hp.paper_search_per_query" min="3" max="20"></label>
+            <label>网络检索词数 <input type="number" v-model.number="hp.web_search_queries" min="1" max="5"></label>
+            <label>每词网页召回 <input type="number" v-model.number="hp.web_search_per_query" min="3" max="10"></label>
             <label>idea 数量 <input type="number" v-model.number="hp.num_ideas" min="1" max="5"></label>
             <label>反思轮数 <input type="number" v-model.number="hp.num_idea_reflections" min="1" max="5"></label>
           </div>
         </details>
-        <button class="btn-primary" :disabled="!direction.trim() || isRunning" @click="startRun">
-          ▶ 开始生成
-        </button>
+        <button class="btn-primary" :disabled="!direction.trim() || isRunning" @click="startRun">▶ 开始生成</button>
       </div>
     </section>
 
+    <!-- ── Control bar ── -->
     <section class="control-bar" v-if="hasRunStarted">
       <div class="run-meta">
         <span class="meta-item">运行 ID: <code>{{ runState.run_id }}</code></span>
@@ -54,14 +52,18 @@
       </div>
     </section>
 
+    <!-- ── Timeline ── -->
     <section class="timeline" v-if="hasRunStarted">
-      <div v-for="s in [1,2,3]" :key="s" class="stage-pill" :class="stageClass(s)">
+      <div v-for="s in [1,2,3,4,5,6]" :key="s" class="stage-pill" :class="stageClass(s)">
         <span class="stage-num">{{ s }}</span>
         <span class="stage-name">{{ stageName(s) }}</span>
       </div>
     </section>
 
+    <!-- ── Panels ── -->
     <main class="panels" v-if="hasRunStarted">
+
+      <!-- Stage 1: Patent retrieval -->
       <details class="panel" :open="stageOpen[1]">
         <summary @click.prevent="stageOpen[1] = !stageOpen[1]">
           <span class="panel-title">Stage 1: 专利检索</span>
@@ -72,32 +74,17 @@
         <div class="panel-body">
           <div v-if="stage1.queries.length">
             <h4>生成的检索式：</h4>
-            <ul class="queries-list">
-              <li v-for="q in stage1.queries" :key="q">{{ q }}</li>
-            </ul>
+            <ul class="queries-list"><li v-for="q in stage1.queries" :key="q">{{ q }}</li></ul>
           </div>
           <table v-if="stage1.patents.length" class="patents-table">
-            <thead>
-              <tr>
-                <th>公开号</th>
-                <th>标题</th>
-                <th>申请人</th>
-                <th>公开日</th>
-                <th>分数</th>
-                <th>来源</th>
-              </tr>
-            </thead>
+            <thead><tr><th>公开号</th><th>标题</th><th>申请人</th><th>公开日</th><th>分数</th><th>来源</th></tr></thead>
             <tbody>
               <tr v-for="p in stage1.patents" :key="p.pub_no">
                 <td><code>{{ p.pub_no }}</code></td>
                 <td class="title-cell" :title="p.abstract">{{ p.title }}</td>
                 <td>{{ (p.applicants || []).join(', ') }}</td>
                 <td>{{ p.pub_date }}</td>
-                <td>
-                  <span class="score-badge" :class="p.score >= 0.5 ? 'score-hi' : 'score-lo'">
-                    {{ p.score.toFixed(2) }}
-                  </span>
-                </td>
+                <td><span class="score-badge" :class="p.score >= 0.5 ? 'score-hi' : 'score-lo'">{{ p.score.toFixed(2) }}</span></td>
                 <td>{{ p.source }}</td>
               </tr>
             </tbody>
@@ -106,23 +93,80 @@
         </div>
       </details>
 
+      <!-- Stage 2: Academic papers -->
       <details class="panel" :open="stageOpen[2]">
         <summary @click.prevent="stageOpen[2] = !stageOpen[2]">
-          <span class="panel-title">Stage 2: 创新点生成</span>
-          <span class="panel-count" v-if="stage2.ideas.length">
-            {{ stage2.ideas.length }} 个 idea / {{ stage2.charts.length }} 张 claim chart
+          <span class="panel-title">Stage 2: 学术检索</span>
+          <span class="panel-count" v-if="stage2.papers.length">
+            召回 {{ stage2.papers.length }} 篇论文
           </span>
         </summary>
         <div class="panel-body">
-          <div v-if="stage2.landscape" class="landscape-box">
-            <h4>📊 专利全景报告</h4>
-            <div v-if="stage2.landscape.opportunity_summary" class="opportunity">
-              <strong>机会总结：</strong>{{ stage2.landscape.opportunity_summary }}
+          <div v-if="stage2.queries.length">
+            <h4>生成的 arxiv 检索式：</h4>
+            <ul class="queries-list"><li v-for="q in stage2.queries" :key="q">{{ q }}</li></ul>
+          </div>
+          <table v-if="stage2.papers.length" class="patents-table">
+            <thead><tr><th>arXiv ID</th><th>标题</th><th>发布日期</th><th>相关性</th></tr></thead>
+            <tbody>
+              <tr v-for="p in stage2.papers" :key="p.arxiv_id">
+                <td><a :href="'https://arxiv.org/abs/' + p.arxiv_id" target="_blank"><code>{{ p.arxiv_id }}</code></a></td>
+                <td class="title-cell" :title="p.abstract">{{ p.title }}</td>
+                <td>{{ p.pub_date }}</td>
+                <td><span class="score-badge" :class="p.score >= 0.5 ? 'score-hi' : 'score-lo'">{{ p.score.toFixed(2) }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-else-if="!stage2.queries.length" class="hint">等待 Stage 2 启动...</p>
+        </div>
+      </details>
+
+      <!-- Stage 3: Web discussions -->
+      <details class="panel" :open="stageOpen[3]">
+        <summary @click.prevent="stageOpen[3] = !stageOpen[3]">
+          <span class="panel-title">Stage 3: 网络讨论检索</span>
+          <span class="panel-count" v-if="stage3.refs.length">
+            召回 {{ stage3.refs.length }} 条讨论
+          </span>
+        </summary>
+        <div class="panel-body">
+          <div v-if="stage3.queries.length">
+            <h4>生成的检索式：</h4>
+            <ul class="queries-list"><li v-for="q in stage3.queries" :key="q">{{ q }}</li></ul>
+          </div>
+          <table v-if="stage3.refs.length" class="patents-table">
+            <thead><tr><th>来源</th><th>标题</th><th>摘要</th><th>相关性</th></tr></thead>
+            <tbody>
+              <tr v-for="r in stage3.refs" :key="r.url">
+                <td><small>{{ r.domain }}</small></td>
+                <td class="title-cell"><a :href="r.url" target="_blank">{{ r.title }}</a></td>
+                <td><small>{{ r.snippet }}</small></td>
+                <td><span class="score-badge" :class="r.score >= 0.5 ? 'score-hi' : 'score-lo'">{{ r.score.toFixed(2) }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-else-if="!stage3.queries.length" class="hint">等待 Stage 3 启动...</p>
+        </div>
+      </details>
+
+      <!-- Stage 4: Landscape -->
+      <details class="panel" :open="stageOpen[4]">
+        <summary @click.prevent="stageOpen[4] = !stageOpen[4]">
+          <span class="panel-title">Stage 4: 全景分析</span>
+          <span class="panel-count" v-if="stage4.landscape">
+            {{ (stage4.landscape.tech_routes || []).length }} 条路线 /
+            {{ (stage4.landscape.unexplored_gaps || []).length }} 个空白点
+          </span>
+        </summary>
+        <div class="panel-body">
+          <div v-if="stage4.landscape" class="landscape-box">
+            <div v-if="stage4.landscape.opportunity_summary" class="opportunity">
+              <strong>机会总结：</strong>{{ stage4.landscape.opportunity_summary }}
             </div>
-            <details v-if="(stage2.landscape.tech_routes || []).length">
-              <summary>{{ (stage2.landscape.tech_routes || []).length }} 条技术路线</summary>
+            <details v-if="(stage4.landscape.tech_routes || []).length">
+              <summary>{{ stage4.landscape.tech_routes.length }} 条技术路线</summary>
               <ul class="route-list">
-                <li v-for="(route, i) in stage2.landscape.tech_routes" :key="i">
+                <li v-for="(route, i) in stage4.landscape.tech_routes" :key="i">
                   <strong>{{ route.name }}</strong>
                   <p>{{ route.description }}</p>
                   <em>局限：</em>
@@ -130,13 +174,33 @@
                 </li>
               </ul>
             </details>
-            <details v-if="(stage2.landscape.unexplored_gaps || []).length">
-              <summary>{{ stage2.landscape.unexplored_gaps.length }} 个空白点</summary>
-              <ul><li v-for="(g, i) in stage2.landscape.unexplored_gaps" :key="i">{{ g }}</li></ul>
+            <details v-if="(stage4.landscape.unexplored_gaps || []).length">
+              <summary>{{ stage4.landscape.unexplored_gaps.length }} 个专利空白点</summary>
+              <ul><li v-for="(g, i) in stage4.landscape.unexplored_gaps" :key="i">{{ g }}</li></ul>
+            </details>
+            <details v-if="(stage4.landscape.academic_insights || []).length">
+              <summary>{{ stage4.landscape.academic_insights.length }} 条学术前沿洞察</summary>
+              <ul><li v-for="(a, i) in stage4.landscape.academic_insights" :key="i">{{ a }}</li></ul>
+            </details>
+            <details v-if="(stage4.landscape.web_insights || []).length">
+              <summary>{{ stage4.landscape.web_insights.length }} 条业界观点</summary>
+              <ul><li v-for="(w, i) in stage4.landscape.web_insights" :key="i">{{ w }}</li></ul>
             </details>
           </div>
+          <p v-else class="hint">等待 Stage 4 启动...</p>
+        </div>
+      </details>
 
-          <div v-for="group in stage2.ideas" :key="group.idx" class="idea-card">
+      <!-- Stage 5: Idea generation -->
+      <details class="panel" :open="stageOpen[5]">
+        <summary @click.prevent="stageOpen[5] = !stageOpen[5]">
+          <span class="panel-title">Stage 5: 创新点生成</span>
+          <span class="panel-count" v-if="stage5.ideas.length">
+            {{ stage5.ideas.length }} 个 idea / {{ stage5.charts.length }} 张 claim chart
+          </span>
+        </summary>
+        <div class="panel-body">
+          <div v-for="group in stage5.ideas" :key="group.idx" class="idea-card">
             <h4>
               💡 Idea {{ group.idx }} —
               <span class="idea-title">{{ latestIdea(group).Title || '(生成中...)' }}</span>
@@ -145,28 +209,20 @@
                 <span v-if="group.refines.length"> + {{ group.refines.length }} 次 refine</span>
               </span>
             </h4>
-
             <div v-if="group.maxRisk !== undefined" class="idea-scores">
               <span v-if="latestIdea(group).Novelty">新颖性 {{ latestIdea(group).Novelty }}</span>
               <span v-if="latestIdea(group).Patentability">可专利性 {{ latestIdea(group).Patentability }}</span>
               <span v-if="latestIdea(group).Feasibility">可行性 {{ latestIdea(group).Feasibility }}</span>
-              <span>
-                max_risk:
-                <strong :class="riskClass(group.maxRisk)">{{ group.maxRisk.toFixed(2) }}</strong>
-              </span>
+              <span>max_risk: <strong :class="riskClass(group.maxRisk)">{{ group.maxRisk.toFixed(2) }}</strong></span>
               <span v-if="group.isAcceptable !== undefined" class="acceptable-badge"
                     :class="group.isAcceptable ? 'ok' : 'warn'">
                 {{ group.isAcceptable ? '✓ 可接受' : '⚠ 风险偏高' }}
               </span>
             </div>
-
             <details v-for="(r, ri) in group.rounds" :key="'r' + ri"
                      :open="ri === group.rounds.length - 1 && !group.refines.length"
                      class="round-block">
-              <summary>
-                <span class="round-tag">反思 Round {{ r.round }}</span>
-                {{ r.idea.Title }}
-              </summary>
+              <summary><span class="round-tag">反思 Round {{ r.round }}</span> {{ r.idea.Title }}</summary>
               <p><strong>技术问题：</strong>{{ r.idea.TechnicalProblem }}</p>
               <p><strong>技术方案：</strong>{{ r.idea.TechnicalSolution }}</p>
               <p><strong>关键特征：</strong></p>
@@ -181,21 +237,17 @@
                 <span v-if="r.idea.Feasibility">可行性 {{ r.idea.Feasibility }}</span>
               </div>
             </details>
-
             <details v-for="(rf, ri) in group.refines" :key="'rf' + ri"
-                     :open="ri === group.refines.length - 1"
-                     class="round-block refine-block">
+                     :open="ri === group.refines.length - 1" class="round-block refine-block">
               <summary>
                 <span class="round-tag refine">Refine #{{ rf.round }}</span>
-                <em>(基于 claim chart 反馈修改)</em>
-                {{ rf.idea.Title }}
+                <em>(基于 claim chart 反馈修改)</em> {{ rf.idea.Title }}
               </summary>
               <p><strong>技术问题：</strong>{{ rf.idea.TechnicalProblem }}</p>
               <p><strong>技术方案：</strong>{{ rf.idea.TechnicalSolution }}</p>
               <p><strong>关键特征：</strong></p>
               <ul><li v-for="(kf, i) in (rf.idea.KeyFeatures || [])" :key="i">{{ kf }}</li></ul>
             </details>
-
             <div v-if="group.riskHistory.length" class="risk-history">
               <strong>风险变化：</strong>
               <span v-for="(rh, i) in group.riskHistory" :key="i">
@@ -206,20 +258,16 @@
             </div>
           </div>
 
-          <div v-if="stage2.charts.length" class="charts-section">
+          <div v-if="stage5.charts.length" class="charts-section">
             <h4>🎯 Claim Chart 规避检查</h4>
             <table class="charts-table">
-              <thead>
-                <tr><th>Idea #</th><th>对比专利</th><th>verdict</th><th>risk</th><th>区别点</th><th></th></tr>
-              </thead>
+              <thead><tr><th>Idea #</th><th>对比专利</th><th>verdict</th><th>risk</th><th>区别点</th><th></th></tr></thead>
               <tbody>
-                <tr v-for="(c, ci) in stage2.charts" :key="ci">
+                <tr v-for="(c, ci) in stage5.charts" :key="ci">
                   <td>#{{ c.idea_idx }}</td>
                   <td><code>{{ c.prior_pub_no }}</code><br><small>{{ c.prior_title }}</small></td>
                   <td><span class="verdict" :class="'verdict-' + c.verdict">{{ c.verdict }}</span></td>
-                  <td>
-                    <span class="score-badge" :class="riskClass(c.risk_score)">{{ c.risk_score.toFixed(2) }}</span>
-                  </td>
+                  <td><span class="score-badge" :class="riskClass(c.risk_score)">{{ c.risk_score.toFixed(2) }}</span></td>
                   <td>
                     <ul class="distinctions">
                       <li v-for="(d, di) in (c.chart.key_distinctions || []).slice(0,2)" :key="di">{{ d }}</li>
@@ -230,61 +278,58 @@
               </tbody>
             </table>
           </div>
-          <p v-if="!stage2.landscape && !stage2.ideas.length" class="hint">等待 Stage 2 启动...</p>
+          <p v-if="!stage5.ideas.length" class="hint">等待 Stage 5 启动...</p>
         </div>
       </details>
 
-      <details class="panel" :open="stageOpen[3]">
-        <summary @click.prevent="stageOpen[3] = !stageOpen[3]">
-          <span class="panel-title">Stage 3: 专利初稿</span>
-          <span class="panel-count" v-if="stage3.sections.length">
-            {{ stage3.sections.length }} 个章节 / {{ stage3.exported ? '已导出' : '生成中' }}
+      <!-- Stage 6: Patent draft -->
+      <details class="panel" :open="stageOpen[6]">
+        <summary @click.prevent="stageOpen[6] = !stageOpen[6]">
+          <span class="panel-title">Stage 6: 专利初稿</span>
+          <span class="panel-count" v-if="stage6.sections.length">
+            {{ stage6.sections.length }} 个章节 / {{ stage6.exported ? '已导出' : '生成中' }}
           </span>
         </summary>
         <div class="panel-body">
-          <div v-if="stage3.chosenIdea" class="chosen-idea">
-            <strong>已选定 idea：</strong>《{{ stage3.chosenIdea.title }}》
-            (max_risk = {{ stage3.chosenIdea.max_risk.toFixed(2) }})
+          <div v-if="stage6.chosenIdea" class="chosen-idea">
+            <strong>已选定 idea：</strong>《{{ stage6.chosenIdea.title }}》
+            (max_risk = {{ stage6.chosenIdea.max_risk.toFixed(2) }})
           </div>
-
-          <div v-if="stage3.independentClaim" class="claim-block">
+          <div v-if="stage6.independentClaim" class="claim-block">
             <h4>独立权利要求</h4>
-            <pre>{{ stage3.independentClaim }}</pre>
+            <pre>{{ stage6.independentClaim }}</pre>
           </div>
-          <div v-if="stage3.dependentClaims" class="claim-block">
+          <div v-if="stage6.dependentClaims" class="claim-block">
             <h4>从属权利要求</h4>
-            <pre>{{ stage3.dependentClaims }}</pre>
+            <pre>{{ stage6.dependentClaims }}</pre>
           </div>
-
-          <div v-for="sec in stage3.sections" :key="sec.section" class="section-block">
+          <div v-for="sec in stage6.sections" :key="sec.section" class="section-block">
             <h4>{{ sec.label }}</h4>
             <div class="markdown-body" v-html="renderMd(sec.text)"></div>
           </div>
-
-          <div v-if="stage3.review" class="review-box">
-            <h4>📝 自审意见 — <span :class="'decision-' + (stage3.review.decision || '').replace(/[^a-zA-Z]/g, '')">{{ stage3.review.decision }}</span></h4>
-            <details><summary>{{ (stage3.review.inventiveness_concerns || []).length }} 项创造性问题</summary>
-              <ul><li v-for="(c, i) in (stage3.review.inventiveness_concerns || [])" :key="i">{{ c }}</li></ul>
+          <div v-if="stage6.review" class="review-box">
+            <h4>📝 自审意见 — <span :class="'decision-' + (stage6.review.decision || '').replace(/[^a-zA-Z]/g, '')">{{ stage6.review.decision }}</span></h4>
+            <details><summary>{{ (stage6.review.inventiveness_concerns || []).length }} 项创造性问题</summary>
+              <ul><li v-for="(c, i) in (stage6.review.inventiveness_concerns || [])" :key="i">{{ c }}</li></ul>
             </details>
-            <details><summary>{{ (stage3.review.clarity_issues || []).length }} 项清楚性问题</summary>
-              <ul><li v-for="(c, i) in (stage3.review.clarity_issues || [])" :key="i">{{ c }}</li></ul>
+            <details><summary>{{ (stage6.review.clarity_issues || []).length }} 项清楚性问题</summary>
+              <ul><li v-for="(c, i) in (stage6.review.clarity_issues || [])" :key="i">{{ c }}</li></ul>
             </details>
-            <details v-if="(stage3.review.key_recommendations || []).length"><summary>关键修改建议</summary>
-              <ul><li v-for="(c, i) in stage3.review.key_recommendations" :key="i">{{ c }}</li></ul>
+            <details v-if="(stage6.review.key_recommendations || []).length"><summary>关键修改建议</summary>
+              <ul><li v-for="(c, i) in stage6.review.key_recommendations" :key="i">{{ c }}</li></ul>
             </details>
           </div>
-
-          <div v-if="stage3.exported" class="downloads">
+          <div v-if="stage6.exported" class="downloads">
             <a :href="downloadUrl('patent_draft.md')" class="btn-primary">⬇ 下载 Markdown</a>
             <a :href="downloadUrl('patent_draft.docx')" class="btn-primary">⬇ 下载 docx</a>
             <a :href="downloadUrl('claim_charts.md')" class="btn-secondary">⬇ 下载 Claim Charts</a>
           </div>
-
-          <p v-if="!stage3.sections.length && !stage3.chosenIdea" class="hint">等待 Stage 3 启动...</p>
+          <p v-if="!stage6.sections.length && !stage6.chosenIdea" class="hint">等待 Stage 6 启动...</p>
         </div>
       </details>
     </main>
 
+    <!-- ── History ── -->
     <aside class="history-panel">
       <h3>📂 历史记录 ({{ history.length }})</h3>
       <ul>
@@ -292,12 +337,13 @@
           <div class="history-title">{{ h.direction || h.dir_name }}</div>
           <div class="history-meta">
             <span>{{ h.dir_name.slice(0, 15) }}</span>
-            <span class="stages-done">[{{ (h.stages_done.join('') || '—') }}]</span>
+            <span class="stages-done">[{{ h.stages_done.join('') || '—' }}]</span>
           </div>
         </li>
       </ul>
     </aside>
 
+    <!-- ── Modal ── -->
     <div v-if="modalChart" class="modal-overlay" @click.self="modalChart = null">
       <div class="modal-content">
         <button class="modal-close" @click="modalChart = null">✕</button>

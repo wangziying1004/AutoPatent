@@ -1,0 +1,67 @@
+{
+  "results": [
+    {
+      "url": "https://arxiv.org/abs/2512.18746",
+      "title": "MemEvolve: Meta-Evolution of Agent Memory Systems",
+      "snippet": "To address this gap, we propose MemEvolve, a meta-evolutionary framework that jointly evolves agents' experiential knowledge and their memory ...",
+      "domain": "arxiv.org",
+      "pub_date": ""
+    },
+    {
+      "url": "https://medium.com/towardsdev/memory-in-the-age-of-ai-agents-the-definitive-framework-for-building-intelligent-self-evolving-dac2a47e3473",
+      "title": "Memory in the Age of AI Agents: The Definitive Framework ...",
+      "snippet": "This analysis explores how token-level, parametric, and latent memory architectures enable LLM agents to learn, adapt, and evolve — transforming ...",
+      "domain": "medium.com",
+      "pub_date": ""
+    },
+    {
+      "url": "https://www.reddit.com/r/AI_Agents/comments/1q4lmfe/the_real_promise_of_agentic_memory_is_continuous/",
+      "title": "The real promise of agentic memory is continuous self- ...",
+      "snippet": "Continuous self-evolving memory in AI agents. Best memory systems for AI agents. Agent memory management techniques. Effective memory APIs for ...",
+      "domain": "www.reddit.com",
+      "pub_date": ""
+    },
+    {
+      "url": "https://github.com/EvoAgentX/EvoAgentX",
+      "title": "EvoAgentX: Building a Self-Evolving Ecosystem of AI Agents",
+      "snippet": "EvoAgentX provides both short-term and long-term memory modules, enabling your agents to remember, reflect, and improve across interactions. ⚙️ Lost in manual ...",
+      "domain": "github.com",
+      "pub_date": ""
+    },
+    {
+      "url": "https://openreview.net/forum?id=jL7fwchScm",
+      "title": "Scaling Agent Self-Evolving with Reasoning Memory",
+      "snippet": "At test time, an agent retrieves relevant memories from ReasoningBank to inform its interaction and then integrates new learnings back, enabling ...",
+      "domain": "openreview.net",
+      "pub_date": ""
+    },
+    {
+      "url": "https://viktoraxelsen.github.io/MemSkill/",
+      "title": "MemSkill: Learning and Evolving Memory Skills for Self- ...",
+      "snippet": "MemSkill shifts agent memory from turn-level, hand-designed operations to a new paradigm of span-level, skill-conditioned generation.",
+      "domain": "viktoraxelsen.github.io",
+      "pub_date": ""
+    },
+    {
+      "url": "https://arxiv.org/html/2511.20857v1",
+      "title": "Evo-Memory: Benchmarking LLM Agent Test-time Learning ...",
+      "snippet": "Evo-Memory provides a unified benchmark to study self-evolving memory, where agents retrieve, integrate, and update knowledge over time. As ...",
+      "domain": "arxiv.org",
+      "pub_date": "2025年11月25日"
+    },
+    {
+      "url": "https://dev.to/narnaiezzsshaa/build-a-self-evolving-memory-agent-in-150-lines-lad",
+      "title": "Build a Self-Evolving Memory Agent in 150 Lines",
+      "snippet": "The skeleton demonstrates: Inner loop: runtime behavior (encode → store → retrieve → manage); Outer loop: architecture evolution (adapt config ...",
+      "domain": "dev.to",
+      "pub_date": "2026年1月18日"
+    },
+    {
+      "url": "https://research.google/blog/reasoningbank-enabling-agents-to-learn-from-experience/",
+      "title": "ReasoningBank: Enabling agents to learn from experience",
+      "snippet": "ReasoningBank is a novel agent memory framework that uses successful and failed experiences to distill generalizable reasoning strategies, ...",
+      "domain": "research.google",
+      "pub_date": "2026年4月21日"
+    }
+  ]
+}

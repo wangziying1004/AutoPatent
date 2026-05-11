@@ -1,0 +1,960 @@
+{
+  "pub_nos": [
+    "CN120235181B",
+    "CN119903125B",
+    "CN118569237B",
+    "CN119477235A",
+    "CN118098585A",
+    "CN120470020B",
+    "CN120386898A",
+    "CN120277131A",
+    "CN120316214A",
+    "CN118733699A"
+  ],
+  "raw": {
+    "search_metadata": {
+      "id": "6a0185b952acc683068fb4be",
+      "status": "Success",
+      "json_endpoint": "https://serpapi.com/searches/Xp650utc4CcAQDmNKj4xeA/6a0185b952acc683068fb4be.json",
+      "created_at": "2026-05-11 07:31:05 UTC",
+      "processed_at": "2026-05-11 07:31:05 UTC",
+      "google_patents_url": "https://patents.google.com/xhr/query?url=q%3DRAG%2B%25E5%2588%259B%25E6%2596%25B0%2B%25E6%259E%25B6%25E6%259E%2584%2B%25E6%25A8%25A1%25E5%259D%2597%25E5%258C%2596%2B%25E8%25AF%25AD%25E4%25B9%2589%2B%25E8%259E%258D%25E5%2590%2588%2B%25E6%2597%25A0%25E5%259B%25BE%26country%3DCN%26language%3DCHINESE%26num%3D10",
+      "raw_html_file": "https://serpapi.com/searches/Xp650utc4CcAQDmNKj4xeA/6a0185b952acc683068fb4be.html",
+      "prettify_html_file": "https://serpapi.com/searches/Xp650utc4CcAQDmNKj4xeA/6a0185b952acc683068fb4be.prettify",
+      "total_time_taken": 1.71
+    },
+    "search_parameters": {
+      "engine": "google_patents",
+      "q": "RAG 创新 架构 模块化 语义 融合 无图",
+      "country": "CN",
+      "language": "CHINESE",
+      "num": "10"
+    },
+    "search_information": {
+      "total_results": 485,
+      "total_pages": 49,
+      "page_number": 1
+    },
+    "organic_results": [
+      {
+        "position": 1,
+        "rank": 0,
+        "patent_id": "patent/CN120235181B/zh",
+        "patent_link": "https://patents.google.com/patent/CN120235181B/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN120235181B%2Fzh",
+        "title": "基于图结构语义融合的端到端智能体的自动化构建方法",
+        "snippet": "本发明涉及人工智能技术领域，尤其涉及一种基于图结构语义融合的端到端智能体的自动化构建方法。所述方法包括以下步骤：接收用户输入的业务需求数据；对业务需求数据进行业务目标以及需求约束条件分析，生成智能体的核心工作流框架；将智能体的核心工作流框架进行端到端执行路径分析，得到端到端工作流；构建动态演化语义图谱；基于端到端工作流构建端到端调用链执行策略，并根据动态演化语义图谱进行智能体实例封装以及智能体实例强化学习增强处理，从而自动化地构建端到端智能体。本发明通过融合图结构知识与大语言模型的生成能力，为各类复杂业务场景提供了一种高效、精准、可扩展的智能体自动化构建方案。",
+        "priority_date": "2025-05-29",
+        "filing_date": "2025-05-29",
+        "grant_date": "2026-01-27",
+        "publication_date": "2026-01-27",
+        "inventor": "韩涵",
+        "assignee": "北京中数睿智科技有限公司",
+        "publication_number": "CN120235181B",
+        "language": "zh",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 2,
+        "rank": 1,
+        "patent_id": "patent/CN119903125B/zh",
+        "patent_link": "https://patents.google.com/patent/CN119903125B/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN119903125B%2Fzh",
+        "title": "基于大语言模型的记忆检索方法以及相关装置",
+        "snippet": "本申请涉及数据处理领域，尤其是一种基于大语言模型的记忆检索方法以及相关装置。该方法包括：响应于目标用户发出的交互指令，对所述交互指令进行上下文解析处理，得到目标用户的实时交互意图；基于所述实时交互意图对短期记忆模块以及长期记忆模块进行记忆检索，得到目标检索信息；结合目标用户的个性化知识库，对所述目标检索信息进行个性化处理，得到与目标用户在使用习惯上匹配的响应信息，用以回应所述交互指令。该方法提升了大语言模型在交互过程中的记忆容量，降低了信息遗忘率，提高了信息检索效率，实现了个性化信息的有效分类和组织，提升用户体验。",
+        "priority_date": "2024-12-31",
+        "filing_date": "2024-12-31",
+        "grant_date": "2025-08-22",
+        "publication_date": "2025-08-22",
+        "inventor": "肖锡尧",
+        "assignee": "北京聆心智能科技有限公司",
+        "publication_number": "CN119903125B",
+        "language": "zh",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 3,
+        "rank": 2,
+        "patent_id": "patent/CN118569237B/zh",
+        "patent_link": "https://patents.google.com/patent/CN118569237B/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN118569237B%2Fzh",
+        "title": "一种基于多智能体系统的个性化复杂报告生成方法",
+        "snippet": "本发明公开了一种基于多智能体系统的个性化复杂报告生成方法，该方法包括：接收用户以自然语言表述的需求说明；运用基于大语言模型的智能体把非结构化的自然语言需求转化为报告生成句式，通过与用户的互动迭代精准获取用户期望的报告内容，生成明确的大纲内容；依靠多智能体系统的协同效用，按照大纲规划从多模态数据源中提取并推理出所需的确切数据，依照报告大纲和确切数据生成目标报告；报告生成结束后，允许用户进行评价，提出修改看法或建议；收集用户反馈等相关数据，用于指导用户任务的优化或对多智能体系统的基座大语言模型进行微调，以强化其个性化能力。本发明能够降低复杂报告撰写的难度，加快报告生成速度，具备广阔的应用前景。",
+        "priority_date": "2024-07-31",
+        "filing_date": "2024-07-31",
+        "grant_date": "2024-10-29",
+        "publication_date": "2024-10-29",
+        "inventor": "官馨馨",
+        "assignee": "浙江工业大学",
+        "publication_number": "CN118569237B",
+        "language": "zh",
+        "pdf": "https://patentimages.storage.googleapis.com/c9/45/28/bf15c82992838d/CN118569237B.pdf",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 4,
+        "rank": 3,
+        "patent_id": "patent/CN119477235A/zh",
+        "patent_link": "https://patents.google.com/patent/CN119477235A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN119477235A%2Fzh",
+        "title": "电力跨模态知识融合多智能体协同处理方法及系统",
+        "snippet": "本发明属于多智能体协同技术领域，提供了电力跨模态知识融合多智能体协同处理方法及系统，其技术方案为解析用户输入的任务执行命令指令；提取任务的关键要素，根据提取的关键要素将任务分解为多个子任务，识别各子任务之间的逻辑关联和优先级；根据各子任务之间的逻辑关联和优先级，将各子任务分配给对应的智能体；每个智能体执行对应的子任务，并按照设定的执行路径执行，将执行的任务结果分享至其他智能体，协同完成复杂任务，最终整合得到协同处理结果。实现了文档生成、评审与管理等复杂任务的高效执行，确保任务的顺利完成。",
+        "priority_date": "2024-12-10",
+        "filing_date": "2024-12-10",
+        "publication_date": "2025-02-18",
+        "inventor": "国健男",
+        "assignee": "国网智能科技股份有限公司",
+        "publication_number": "CN119477235A",
+        "language": "zh",
+        "pdf": "https://patentimages.storage.googleapis.com/9c/4a/ac/0ff1bedda59a0d/CN119477235A.pdf",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 5,
+        "rank": 4,
+        "patent_id": "patent/CN118098585A/zh",
+        "patent_link": "https://patents.google.com/patent/CN118098585A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN118098585A%2Fzh",
+        "title": "一种基于数据驱动与大模型的医学ai助理实现方法及系统",
+        "snippet": "本发明公开了一种基于数据驱动与大模型的医学AI助理实现方法及系统，包括智能问诊与病历撰写，利用自动语音识别将问诊语音信号转换为文本，基于RAG技术动态检索提示词，将识别的文本和提示词一同输入AI语言模型，识别并总结患者的症状信息，按照医学规范格式生成病历；AI辅助病情研究与处方分析，基于病人病情资料查找病历矢量数据库中的相似病历，结合医学知识库，利用AI语言模型进行病情可能性研判，获得是否需要补充生化或影像检测的建议；建立专科机器学习疾病诊断模型，结合病历矢量数据库和医学知识库，生成诊断建议结果和处方建议。本发明能够帮助AI智能助理生成更准确、更丰富的输出，增强其准确性和可解释性。",
+        "priority_date": "2024-02-22",
+        "filing_date": "2024-02-22",
+        "publication_date": "2024-05-28",
+        "inventor": "胡晓宇",
+        "assignee": "南京道熵信息技术有限公司",
+        "publication_number": "CN118098585A",
+        "language": "zh",
+        "pdf": "https://patentimages.storage.googleapis.com/b0/0a/f0/eb2cbcab373309/CN118098585A.pdf",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 6,
+        "rank": 5,
+        "patent_id": "patent/CN120470020B/zh",
+        "patent_link": "https://patents.google.com/patent/CN120470020B/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN120470020B%2Fzh",
+        "title": "一种Text2SQL实现方法及系统",
+        "snippet": "本发明公开了一种Text2SQL实现方法及系统，涉及数据处理领域，包括：首先接收自然语言查询，通过规划器分析查询意图、领域分类及关键实体；检索器基于规划结果多路并行获取领域知识、实体信息、数据库表结构与历史查询模式；生成器依检索结果构建SQL框架并生成初始语句；验证器对SQL开展语法、表字段、权限及逻辑多维度验证，失败则迭代调整生成逻辑；执行SQL时，成功则格式化结果并生成含查询逻辑、数据来源、计算方法的自然语言解释，失败则启动诊断与纠错机制修正后重验。该方法通过领域知识深度融合、全流程验证纠错与可解释性增强，提升专业场景下SQL转换的准确性、鲁棒性与用户交互体验。",
+        "priority_date": "2025-07-08",
+        "filing_date": "2025-07-08",
+        "grant_date": "2025-09-19",
+        "publication_date": "2025-09-19",
+        "inventor": "李应健",
+        "assignee": "讯兔科技(上海)有限公司",
+        "publication_number": "CN120470020B",
+        "language": "zh",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 7,
+        "rank": 6,
+        "patent_id": "patent/CN120386898A/zh",
+        "patent_link": "https://patents.google.com/patent/CN120386898A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN120386898A%2Fzh",
+        "title": "面向软硬件监控运维的大模型图检索增强系统的执行方法",
+        "snippet": "本发明涉及智能运维技术领域，具体为面向软硬件监控运维的大模型图检索增强系统的执行方法，包括：步骤S1：输入故障信息至图检索增强系统；步骤S2：图谱构建与更新模块接收并处理故障信息，生成三元组，并写入到运维/故障知识图谱中；步骤S3：将故障信息输入至图检索增强模块进行两阶段的过滤检索，筛选出子图信息；步骤S4：提示词构建模块将故障信息及筛选的子图信息转化为结构化的自然语言提示片段；步骤S5：推理生成模块进行自然语言问答，生成故障分析结果。基于上述方案，执行方法增强了知识推理和故障定位的适应能力，并在确保精准度的同时，发挥了大语言模型的泛化推理能力，增强了实用价值。",
+        "priority_date": "2025-06-30",
+        "filing_date": "2025-06-30",
+        "publication_date": "2025-07-29",
+        "inventor": "高巍",
+        "assignee": "先进操作系统创新中心(天津)有限公司",
+        "publication_number": "CN120386898A",
+        "language": "zh",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 8,
+        "rank": 7,
+        "patent_id": "patent/CN120277131A/zh",
+        "patent_link": "https://patents.google.com/patent/CN120277131A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN120277131A%2Fzh",
+        "title": "输出结果的生成方法及系统、电子设备、存储介质",
+        "snippet": "本申请公开了一种输出结果的生成方法及系统、电子设备、存储介质，涉及人工智能领域，该方法包括：在获取到与目标推理应用的推理请求的情况下，根据推理请求对应的推理应用配置确定目标检索策略；在目标检索策略为单知识库检索策略的情况下，从多个知识库中确定目标知识库，并使用目标知识库确定推理请求对应的推理内容的检索结果；在目标检索策略为多知识库检索策略的情况下，使用多个知识库共同确定推理内容对应的检索结果；根据推理应用配置对应的提示词、推理请求对应的历史会话信息、检索结果和推理内容构建提示消息队列；通过目标大语言模型根据提示消息队列生成推理请求对应的输出结果。",
+        "priority_date": "2025-06-11",
+        "filing_date": "2025-06-11",
+        "publication_date": "2025-07-08",
+        "inventor": "郭立民",
+        "assignee": "济南浪潮数据技术有限公司",
+        "publication_number": "CN120277131A",
+        "language": "zh",
+        "pdf": "https://patentimages.storage.googleapis.com/d4/7b/b6/7f7c8e10ea70c9/CN120277131A.pdf",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 9,
+        "rank": 8,
+        "patent_id": "patent/CN120316214A/zh",
+        "patent_link": "https://patents.google.com/patent/CN120316214A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN120316214A%2Fzh",
+        "title": "基于图结构索引与双层检索的轻量级增量式问答系统",
+        "snippet": "本发明公开了一种基于图结构索引与双层检索的轻量级增量式问答系统。包括：基于图的增量索引模块，用于将输入文档分割为文本块后，通过大语言模型(LLM)提取实体及关系，构建动态知识图谱；双层级检索模块，用于将用户查询映射到图结构中，采用局部关键词匹配与全局主题关联的双策略检索机制，并结合图向量协同查询；路径约束子图生成模块，用于在已检索内容基础上，基于n跳推理路径生成标识符化子图，进行深层语义扩展与答案生成。本发明在工作中，通过这种模块化、递进式的协同设计，系统实现了从数据获取到知识表示、从查询响应到深层推理的全流程优化。",
+        "priority_date": "2025-03-26",
+        "filing_date": "2025-03-26",
+        "publication_date": "2025-07-15",
+        "inventor": "仇俊锋",
+        "assignee": "扬州浩辰电力设计有限公司",
+        "publication_number": "CN120316214A",
+        "language": "zh",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      },
+      {
+        "position": 10,
+        "rank": 9,
+        "patent_id": "patent/CN118733699A/zh",
+        "patent_link": "https://patents.google.com/patent/CN118733699A/zh",
+        "serpapi_link": "https://serpapi.com/search.json?engine=google_patents_details&patent_id=patent%2FCN118733699A%2Fzh",
+        "title": "一种检索增强型智能金融大语言模型系统",
+        "snippet": "一种检索增强型智能金融大语言模型系统，通过数据存储与管理端，优化了金融小文件的存储和访问效率；系统包含金融小文件管理、动态合并算法、超文件管理模块，以及后缀索引构建算法，提升索引的查全率和构造速度。搜索模块确保了数据索引的准确性和高效率。生成端集成了元信息抽取和可解释性答案生成模块，利用Transformer架构和多头注意力机制，强化语义理解与处理能力，并通过微调策略和记忆网络，增强答案的准确性和可解释性。RAG‑FinLLM解决了金融大模型在生成回答时的幻觉性错误和知识更新滞后问题，实现了实时更新知识库，确保了时效性和可靠性，满足了智能化和高精度知识问答的需求。",
+        "priority_date": "2024-07-16",
+        "filing_date": "2024-07-16",
+        "publication_date": "2024-10-01",
+        "inventor": "徐文涛",
+        "assignee": "国家超级计算深圳中心(深圳云计算中心)",
+        "publication_number": "CN118733699A",
+        "language": "zh",
+        "pdf": "https://patentimages.storage.googleapis.com/22/b1/04/4af2b1200338f2/CN118733699A.pdf",
+        "country_status": {
+          "CN": "ACTIVE"
+        }
+      }
+    ],
+    "summary": {
+      "assignee": [
+        {
+          "key": "Total",
+          "percentage": 100.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 43.7
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 4.8
+            }
+          ]
+        },
+        {
+          "key": "中国电信股份有限公司",
+          "percentage": 3.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 1.1
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "中国电信股份有限公司技术创新中心",
+          "percentage": 2.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.9
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "辉达公司",
+          "percentage": 1.6,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.8
+            }
+          ]
+        },
+        {
+          "key": "中国移动通信集团有限公司",
+          "percentage": 1.2,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.6
+            }
+          ]
+        },
+        {
+          "key": "国家电网有限公司",
+          "percentage": 1.2,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.5
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "北京航空航天大学",
+          "percentage": 1.2,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.5
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "哈尔滨工业大学(深圳)(哈尔滨工业大学深圳科技创新研究院)",
+          "percentage": 1.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.5
+            }
+          ]
+        },
+        {
+          "key": "哈尔滨工业大学",
+          "percentage": 1.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.5
+            }
+          ]
+        },
+        {
+          "key": "杭州电子科技大学",
+          "percentage": 1.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.5
+            }
+          ]
+        },
+        {
+          "key": "广东工业大学",
+          "percentage": 1.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.4
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "浙江大学",
+          "percentage": 0.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "西安电子科技大学",
+          "percentage": 0.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "山东浪潮科学研究院有限公司",
+          "percentage": 0.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "成都老板创新科技有限公司",
+          "percentage": 0.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "北京航空航天大学杭州创新研究院",
+          "percentage": 0.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "国网湖南省电力有限公司",
+          "percentage": 0.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "上海交通大学宁波人工智能研究院",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "山东大学",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "清华大学深圳国际研究生院",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            }
+          ]
+        }
+      ],
+      "inventor": [
+        {
+          "key": "Total",
+          "percentage": 100.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 43.7
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 4.8
+            }
+          ]
+        },
+        {
+          "key": "P·J·贝拉尔德",
+          "percentage": 1.6,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.8
+            }
+          ]
+        },
+        {
+          "key": "S·A·克林格尔",
+          "percentage": 1.6,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.8
+            }
+          ]
+        },
+        {
+          "key": "C·E·舒勒",
+          "percentage": 1.4,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.7
+            }
+          ]
+        },
+        {
+          "key": "R·迪努",
+          "percentage": 1.4,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.7
+            }
+          ]
+        },
+        {
+          "key": "王昊",
+          "percentage": 1.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.5
+            }
+          ]
+        },
+        {
+          "key": "王娟",
+          "percentage": 0.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "饶孟良",
+          "percentage": 0.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "任富佳",
+          "percentage": 0.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "李强",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "李馨迟",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "王宁",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "吴敏",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "曾谁飞",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "孔令磊",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "张景瑞",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "张帆",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "郭枝虾",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "邓知龙",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "康嘉文",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        }
+      ],
+      "cpc": [
+        {
+          "key": "Total",
+          "percentage": 100.0,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 43.7
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 4.8
+            }
+          ]
+        },
+        {
+          "key": "G06F",
+          "percentage": 36.7,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 14.6
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 3.2
+            }
+          ]
+        },
+        {
+          "key": "G06N",
+          "percentage": 30.9,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 12.7
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 2.3
+            }
+          ]
+        },
+        {
+          "key": "G06Q",
+          "percentage": 7.4,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 3.3
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "Y02D",
+          "percentage": 5.1,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 1.9
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.6
+            }
+          ]
+        },
+        {
+          "key": "G06V",
+          "percentage": 2.8,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.9
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.5
+            }
+          ]
+        },
+        {
+          "key": "G16H",
+          "percentage": 2.2,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.8
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "H04L",
+          "percentage": 2.2,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.7
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "G06T",
+          "percentage": 1.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.5
+            }
+          ]
+        },
+        {
+          "key": "G10L",
+          "percentage": 1.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.4
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.4
+            }
+          ]
+        },
+        {
+          "key": "Y02P",
+          "percentage": 1.4,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.7
+            }
+          ]
+        },
+        {
+          "key": "Y04S",
+          "percentage": 1.4,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.7
+            }
+          ]
+        },
+        {
+          "key": "Y02A",
+          "percentage": 1.4,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.4
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "Y02T",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.2
+            },
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "G08B",
+          "percentage": 0.6,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.3
+            }
+          ]
+        },
+        {
+          "key": "H04W",
+          "percentage": 0.4,
+          "frequency": [
+            {
+              "year_range": "2022-2025",
+              "percentage": 0.2
+            }
+          ]
+        },
+        {
+          "key": "G01W",
+          "percentage": 0.2,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "G16Y",
+          "percentage": 0.2,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "F03D",
+          "percentage": 0.2,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        },
+        {
+          "key": "A63F",
+          "percentage": 0.2,
+          "frequency": [
+            {
+              "year_range": "2025-2028",
+              "percentage": 0.1
+            }
+          ]
+        }
+      ]
+    },
+    "pagination": {
+      "current": 1,
+      "next": "https://patents.google.com/xhr/query?url=q%3DRAG%2B%25E5%2588%259B%25E6%2596%25B0%2B%25E6%259E%25B6%25E6%259E%2584%2B%25E6%25A8%25A1%25E5%259D%2597%25E5%258C%2596%2B%25E8%25AF%25AD%25E4%25B9%2589%2B%25E8%259E%258D%25E5%2590%2588%2B%25E6%2597%25A0%25E5%259B%25BE%26country%3DCN%26language%3DCHINESE%26page%3D2%26num%3D10"
+    },
+    "serpapi_pagination": {
+      "current": 1,
+      "next": "https://serpapi.com/search.json?country=CN&engine=google_patents&language=CHINESE&num=10&page=2&q=RAG+%E5%88%9B%E6%96%B0+%E6%9E%B6%E6%9E%84+%E6%A8%A1%E5%9D%97%E5%8C%96+%E8%AF%AD%E4%B9%89+%E8%9E%8D%E5%90%88+%E6%97%A0%E5%9B%BE"
+    }
+  }
+}

@@ -25,6 +25,39 @@ class Crawler:
         queries = parse_tagged_list(text, "Search")
         return queries[:num_queries]
 
+    def generate_web_queries(self, user_query: str, num_queries: int = 2) -> List[str]:
+        prompt = self.prompts["generate_web_query"].format(
+            user_query=user_query, num_queries=num_queries
+        )
+        text, _ = get_response_from_llm(
+            prompt,
+            system_message=self.prompts["generate_web_query_system"],
+            client=self.client,
+            temperature=0.6,
+        )
+        queries = parse_tagged_list(text, "Search")
+        return queries[:num_queries]
+
+    def generate_arxiv_queries(self, user_query: str, num_queries: int = 3) -> List[str]:
+        prompt = self.prompts["generate_arxiv_query"].format(
+            user_query=user_query, num_queries=num_queries
+        )
+        text, _ = get_response_from_llm(
+            prompt,
+            system_message=self.prompts["generate_arxiv_query_system"],
+            client=self.client,
+            temperature=0.6,
+        )
+        queries = parse_tagged_list(text, "Search")
+        if not queries:
+            # fallback: strip Chinese and use the raw query as one English search term
+            import re
+            english_only = re.sub(r"[一-鿿，。、；：""''【】《》]+", " ", user_query).strip()
+            fallback = english_only if english_only else user_query
+            queries = [fallback[:120]]
+            print(f"[Crawler] generate_arxiv_queries: parse returned empty, using fallback: {queries}")
+        return queries[:num_queries]
+
     def select_sections_to_expand(
         self,
         user_query: str,

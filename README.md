@@ -1,161 +1,315 @@
 # AutoPatent
 
-一个面向中文专利的自动化创新 Idea 生成 + 专利初稿撰写 Agent。参考 [PaSa](https://github.com/bytedance/pasa)（论文检索）和 [AI-Scientist](https://github.com/SakanaAI/AI-Scientist)（论文生成）的双阶段架构，针对专利场景做了专项改造：
-
-- 检索阶段使用 Google Patents（SerpAPI）构建带引证关系的专利树
-- Idea 阶段引入 **Claim Chart** 做逐元素规避分析（all-elements rule）
-- 撰写阶段按中国专利标准结构（说明书 + 权利要求书）完整生成
+面向中文专利的自动化创新 Idea 生成 + 专利初稿撰写 Agent。参考 [PaSa](https://github.com/bytedance/pasa)（检索框架）和 [AI-Scientist](https://github.com/SakanaAI/AI-Scientist)（生成框架）的架构，针对专利场景做专项改造，采用 **6 阶段闭环流水线**，信息源扩展至专利 + 学术论文 + 网络讨论三路，创新点生成引入 **TRIZ 方法论**，并通过 Claim Chart 做侵权风险规避。
 
 ---
 
 ## 整体架构
 
 ```
-用户输入（专利方向 / 技术领域）
+用户输入（技术方向 + 截止日期 + 超参）
         ↓
-┌─────────────────────────────────────┐
-│  Stage 1: Patent Retrieval Agent    │  ← 仿 PaSa
-│  专利检索 + 引证网络爬取             │
-└─────────────────────────────────────┘
-        ↓ 结构化专利树（PatentNode[]）
-┌─────────────────────────────────────┐
-│  Stage 2: Innovation Idea Agent     │  ← 仿 AI-Scientist
-│  Landscape 分析 + Idea 生成 + 规避  │
-└─────────────────────────────────────┘
-        ↓ 候选 Idea JSON（含 Claim Chart 风险评估）
-┌─────────────────────────────────────┐
-│  Stage 3: Patent Drafting Agent     │  ← 仿 AI-Scientist writeup
-│  按专利结构分章节撰写 + 自审         │
-└─────────────────────────────────────┘
+┌──────────────────────────────────────────┐
+│  Stage 1: 专利检索                        │  Google Patents（SerpAPI）
+│  多角度检索 + 引证网络展开 + 相关性过滤     │
+└──────────────────────────────────────────┘
+        ↓ stage1_patents.json
+┌──────────────────────────────────────────┐
+│  Stage 2: 学术论文检索                    │  arxiv 免费 API
+│  生成英文检索式 + 论文摘要 + 方法段提取    │
+└──────────────────────────────────────────┘
+        ↓ stage2_papers.json
+┌──────────────────────────────────────────┐
+│  Stage 3: 网络讨论检索                    │  SerpAPI Google 搜索
+│  论坛/博客/技术社区观点收集               │
+└──────────────────────────────────────────┘
+        ↓ stage3_web.json
+┌──────────────────────────────────────────┐
+│  Stage 4: 全景分析                        │  LLM 综合分析
+│  三源融合 → 技术路线图 + 空白点 + 机会    │
+└──────────────────────────────────────────┘
+        ↓ stage4_landscape.json
+┌──────────────────────────────────────────┐
+│  Stage 5: 创新点生成                      │  TRIZ + Claim Chart
+│  TRIZ 分析 → Idea 生成 → 新颖性检查 → 规避 │
+└──────────────────────────────────────────┘
+        ↓ stage5_ideas.json
+┌──────────────────────────────────────────┐
+│  Stage 6: 专利初稿撰写                    │  按中国专利标准结构
+│  权利要求书 + 说明书 + 自审 + 导出        │
+└──────────────────────────────────────────┘
         ↓
-   专利初稿（markdown / docx）
+   patent_draft.md / patent_draft.docx / claim_charts.md
 ```
+
+每个 Stage 完成后立即落盘 JSON，支持**随时中断、从任意阶段恢复**。
 
 ---
 
-## Stage 1：Patent Retrieval Agent
+## Stage 1：专利检索
 
-**目标**：给定研究方向，构建一个带引证关系的结构化专利树。
+**目标**：给定研究方向，构建带引证关系的结构化专利树。
 
-### 1.1 双 Agent 设计
-
-| Agent | 职责 |
-|---|---|
-| **Crawler** | 生成多角度检索式（中英文 + IPC/CPC 分类号 + 关键词组合）；决定哪些专利需要展开引证网络 |
-| **Selector** | 对每篇召回专利打 0-1 相关性分数；基于技术领域与方案匹配，而非仅关键词命中 |
-
-### 1.2 检索流程
+### 检索流程
 
 ```
-1. Crawler.generate_queries(direction)
-   → 生成 search_queries 条检索式
+1. Crawler.generate_search_queries(direction)
+   → LLM 生成 search_queries 条中文检索式
+     （关键词组合 / IPC 分类号 / 头部申请人定向）
 
-2. 对每条检索式调用 SerpAPI (google_patents engine)
+2. 对每条检索式调用 SerpAPI (engine=google_patents)
    → 召回 search_patents_per_query 篇专利
+   → 结果已按 Google 相关度排序，取位置索引映射分数：
+     score = selector_threshold + (1 - selector_threshold) × (total - idx) / total
+     （第 1 名得满分，末位得 selector_threshold，全部通过阈值）
 
-3. Selector.score(patent, direction)
-   → 对每篇专利打分，> selector_threshold 为高相关
-
-4. 引证网络展开（expand_layers 层）：
-   → 对高相关专利取 cited_by + cites
+3. 引证网络展开（expand_layers 层）：
+   → 取高相关专利的 cites + cited_by
    → 每层取 top expand_patents_per_layer 篇继续展开
-   → 用 SerpAPI (google_patents_details engine) 获取详情
+   → 展开专利用 LLM Selector 打分（true/false → 1.0/0.0）
+   → 低于 selector_threshold 的专利不进入 recall 列表
 
-5. 去重（同族专利 + 公开号）
-   → 输出最终专利树，落盘为 stage1_patents.json
+4. 去重（同族专利 family_id + 公开号）
+   → 落盘 stage1_patents.json
 ```
 
-### 1.3 PatentNode 数据结构
+> **注**：初始搜索结果（depth=0）直接使用 Google 相关度排序，不再调 LLM 打分，节省约一半 token。引证扩展专利（depth>0）无排序信号，仍走 LLM Selector。
 
-每个节点包含：`pub_no`（公开号）、`title_cn/en`、`abstract`、`claims`（独立权利要求列表）、`ipc_codes`、`applicants`、`pub_date`、`legal_status`、`depth`（引证层数）、`select_score`。
+### PatentNode 数据结构
 
-### 1.4 关键改造点（vs PaSa）
-
-- **法律状态过滤**：失效 / 驳回专利权重降低（技术内容仍可参考）
-- **同族去重**：一个发明可能有多国版本，按同族 ID 合并
-- **Claims 单独存储**：Stage 2 的 Claim Chart 需要逐条分析 claim 边界
-- **SerpAPI 本地缓存**：相同请求直接读取 `data/cache/`，避免重复扣费
+| 字段 | 说明 |
+|---|---|
+| `pub_no` | 公开号 |
+| `title_cn / title_en` | 中英文标题 |
+| `abstract` | 摘要 |
+| `independent_claims` | 独立权利要求列表（Claim Chart 输入） |
+| `applicants / inventors` | 申请人 / 发明人 |
+| `pub_date / app_date` | 公开日 / 申请日 |
+| `legal_status` | 法律状态 |
+| `depth` | 引证层数（0=直接检索，1=一级引用，…） |
+| `select_score` | 相关性分数（0-1） |
+| `source` | 来源标签（Search / Expand-cites / Expand-cited_by） |
 
 ---
 
-## Stage 2：Innovation Idea Agent
+## Stage 2：学术论文检索
 
-**目标**：从专利库中发现空白点，生成可专利化的新 Idea，并通过 Claim Chart 做规避验证。
+**目标**：从 arxiv 获取最新学术进展，补充专利信息源的时效性盲区。
 
-### 2.1 Patent Landscape 分析
+### 检索流程
 
 ```
-输入：stage1_patents.json 中的高相关专利
-  ↓
-LLM 提取每篇专利的「技术问题 + 技术方案 + 关键限定特征」三元组
-  ↓
-聚类分析：当前技术路线分几类？每类局限是什么？哪些组合还没人做？
-  ↓
-输出：landscape 报告（结构化 JSON，含机会区间列表）
+1. Crawler.generate_arxiv_queries(direction)
+   → LLM 生成 paper_search_queries 条英文检索式
+   → 若 LLM 返回格式异常，自动回退到用户原始 query 去中文后的关键词
+
+2. 调用 arxiv 免费 API (export.arxiv.org/api/query)
+   → 每条检索式召回 paper_search_per_query 篇论文 ID
+   → 请求间隔 5s，失败自动重试最多 5 次（指数退避，覆盖 429 / 503 / Timeout）
+
+3. 串行拉取论文详情（max_workers=1，避免并发触发限速）：
+   → 元数据：title / abstract / authors / pub_date（arxiv API）
+   → 方法段：从 ar5iv.labs.arxiv.org 解析 HTML，提取 Method/Approach 节标题下文本
+     每篇最多 3 个方法节，每节最多 800 字
+
+4. LLM Selector 打分（true/false → 1.0/0.0）
+   → 仅高于 selector_threshold 的论文进入 recalled 列表
+   → 落盘 stage2_papers.json（recalled_papers 字段）
 ```
 
-### 2.2 Idea 生成（多轮反思循环）
+> **缓存**：arxiv 搜索结果和论文详情均缓存到 `data/cache/arxiv/`，相同 ID 第二次直接读取，不再请求网络。
 
-仿 AI-Scientist `idea_first_prompt + idea_reflection_prompt`，生成 `num_ideas` 个候选 Idea：
+### PaperNode 数据结构
 
-**Idea JSON 字段**：
-- `Title`：发明名称
-- `TechnicalProblem`：要解决的技术问题
-- `TechnicalSolution`：技术方案概述
-- `KeyFeatures`：区别于现有技术的关键特征列表（Claim Chart 的输入）
-- `Embodiments`：具体实施例设想
-- `Patentability / Feasibility / Novelty`：自评分 1-10
+| 字段 | 说明 |
+|---|---|
+| `arxiv_id` | arxiv ID（如 2404.07143） |
+| `title / abstract` | 标题 / 摘要 |
+| `authors` | 作者列表 |
+| `pub_date` | 发表日期 |
+| `method_text` | 论文方法段文本（ar5iv 解析，为空时仍保留论文） |
+| `select_score` | 相关性分数 |
 
-每个 Idea 进行 `num_idea_reflections` 轮反思：LLM 自我批评 + 改进，出现 "I am done" 则提前结束。
+---
 
-### 2.3 Claim Chart 规避检查
+## Stage 3：网络讨论检索
 
-这是专利场景特有的、AI-Scientist 中没有的核心步骤，基于专利侵权分析的 **all-elements rule**：
+**目标**：收集论坛、博客、技术社区对该技术方向的实践观点和痛点。
+
+### 检索流程
+
+```
+1. Crawler.generate_web_queries(direction)
+   → LLM 生成 web_search_queries 条中英文混合检索式
+     （面向技术论坛、开发者博客、Reddit、知乎等）
+
+2. 调用 SerpAPI (engine=google)
+   → 每条检索式召回 web_search_per_query 条网页结果
+   → 去重（url 去重）
+
+3. 直接信任搜索引擎相关度排序，所有结果 select_score=1.0
+   → 不经 LLM Selector 过滤（搜索引擎已做相关性排序）
+   → 落盘 stage3_web.json（web_refs 字段）
+```
+
+> **容错**：Stage 3 整体包裹 try/except，失败时保存空列表并继续后续 Stage，不阻断流程。
+
+### WebNode 数据结构
+
+| 字段 | 说明 |
+|---|---|
+| `url / domain` | 网页 URL / 域名 |
+| `title / snippet` | 标题 / 摘要 |
+| `pub_date` | 发布日期（有则填写） |
+| `select_score` | 相关性分数（固定 1.0） |
+
+---
+
+## Stage 4：全景分析
+
+**目标**：综合三路信息源，产出结构化技术全景报告。
+
+### 分析内容
+
+```
+输入：stage1_patents.json + stage2_papers.json + stage3_web.json
+        ↓
+LLM（landscape_analyze prompt）生成：
+  ├── tech_routes：当前技术路线分布
+  │     每条路线含代表专利、方法描述、局限性
+  ├── unexplored_gaps：尚未被专利覆盖的技术空白点（Stage 5 TRIZ 的起点）
+  ├── common_features：现有专利的共性技术特征（Stage 5 的"技术禁区"参考）
+  ├── academic_insights：学术前沿洞察（来自 arxiv 论文）
+  ├── web_insights：业界实践痛点（来自网络讨论）
+  └── opportunity_summary：一句话总结最有潜力的创新方向
+        ↓
+落盘 stage4_landscape.json
+```
+
+---
+
+## Stage 5：创新点生成
+
+**目标**：基于全景报告，用 TRIZ 方法论生成真正新颖的专利创新点，并通过 Claim Chart 做侵权风险检查。
+
+### 5.1 TRIZ 分析（每个 Idea 独立一次）
+
+```
+输入：全景报告 + common_features（已知技术特征）+ 已生成的 Idea（避免重复）
+        ↓
+TRIZ 四步法：
+  Step 1 定义问题：从 unexplored_gaps 出发（不从现有路线改进出发）
+    → 明确 target_gap / pain_points / goal / constraints
+
+  Step 2 提炼矛盾：判断矛盾类型
+    → 技术矛盾（改善参数 X → 恶化参数 Y）
+    → 物理矛盾（同一参数既要 A 又要非 A）
+    → 物-场问题 / 复杂难题
+
+  Step 3 工具匹配：
+    → 技术矛盾：对照 39 个工程参数 → 矛盾矩阵 → 40 个发明原理
+    → 物理矛盾：四大分离原理（时间 / 空间 / 条件 / 整体与部分）
+
+  Step 4 创新方向：
+    → 输出 2-4 个具体创新方向，其中至少 1 个与 common_features 有本质区别
+        ↓
+输出：triz_analysis JSON（含 contradiction_type / applicable_principles / innovation_directions）
+```
+
+### 5.2 Idea 生成（多轮反思）
+
+```
+输入：全景报告 + TRIZ 分析结果 + common_features
+        ↓
+首轮（idea_from_triz prompt）：
+  → 选取 innovation_directions 中专利价值最高的方向
+  → KeyFeatures 中至少 1 个与 common_features 有本质区别（标注为"核心区别特征"）
+  → 新增字段：TRIZContradiction / TRIZPrinciples
+
+num_idea_reflections-1 轮反思（idea_reflection prompt）：
+  1. 核查 TRIZPrinciples 是否真实落实到 KeyFeatures（而非只写在字段）
+  2. 检查 KeyFeatures 是否存在至少 1 个与 common_features 本质不同的特征
+  3. 检查方案完整性、实施例可行性、评分客观性
+  → 遇到 "I am done" 提前结束
+```
+
+### Idea JSON 完整字段
+
+| 字段 | 说明 |
+|---|---|
+| `Name` | 短名称（拼音/英文，下划线分隔） |
+| `Title` | 发明名称（中文） |
+| `TRIZContradiction` | TRIZ 矛盾描述 |
+| `TRIZPrinciples` | 应用的发明原理列表（如 `["15-动态化", "1-分割"]`） |
+| `TechnicalProblem` | 要解决的技术问题 |
+| `TechnicalSolution` | 技术方案概述（200 字内） |
+| `KeyFeatures` | 关键技术特征列表（首条标注【核心区别特征】） |
+| `Embodiments` | 具体实施例 |
+| `Patentability / Feasibility / Novelty` | 自评分 1-10 |
+
+### 5.3 Claim Chart 新颖性检查
+
+基于专利侵权分析的 **all-elements rule**：
 
 ```
 对每个 Idea，取 top claim_chart_top_k 篇相关专利做对比：
 
   Step A：decompose_claim(prior_patent)
-    → 将现有专利的独立权利要求拆解为元素列表（prior_elements）
+    → 将现有专利独立权利要求拆解为元素列表
 
   Step B：decompose_invention(idea)
-    → 将候选 Idea 的 KeyFeatures 拆解为特征列表（invention_features）
+    → 将 Idea 的 KeyFeatures 拆解为技术特征列表
 
-  Step C：match_elements(prior_elements, invention_features)
-    → 元素级逐条比对，输出每个 prior element 的覆盖判定：
-       - literal（字面相同）
-       - equivalent（等效替代）
-       - narrower（更窄）
-       - broader（更宽）
-       - absent（不存在，即规避成功）
+  Step C：match_elements()
+    → 逐元素对比，每条 prior element 输出覆盖判定：
+       literal / equivalent / narrower / broader / absent
     → 综合输出 verdict（novel / partial / covered）+ risk_score（0-1）
 ```
 
-### 2.4 规避循环（Refine）
+### 5.4 规避循环（Refine）
 
 ```
-max_risk > partial_risk_score (0.4) ？
-  ├── 否 → 直接通过，Idea 标记为 acceptable
-  └── 是 → max_risk > max_risk_score (0.7) ?
-              ├── 否 → 输出 Claim Chart 供 LLM 参考，refine Idea
-              └── 是 → 标记为高风险，触发 refine（最多 2 轮）
-                         仍高风险 → 保留 Idea，标注不可接受（用户手动决策）
+max_risk ≤ partial_risk_score (0.4)  → 直接通过
+max_risk ≤ max_risk_score (0.7)      → 触发 refine（最多 2 轮）
+max_risk > max_risk_score (0.7)      → 标记 is_acceptable=False，保留供人工决策
 ```
 
-最终输出：`stage2_ideas.json`，含所有 Idea 的反思历史、Claim Chart、风险分数、可接受性标记。
+Refine 时：LLM 读取高风险 Claim Chart，修改 KeyFeatures 落入 `absent` 位置，同时保留 TRIZ 原理应用方向。
+
+输出：`stage5_ideas.json`（含每个 Idea 的 TRIZ 分析、反思历史、Claim Chart、风险分数）
 
 ---
 
-## Stage 3：Patent Drafting Agent
+## Stage 6：专利初稿撰写
 
-**目标**：基于选定的 Idea，按中国专利标准结构生成完整初稿。
+**目标**：基于 Stage 5 选定的最优 Idea，按中国专利标准结构生成完整初稿。
 
-### 3.1 专利标准结构
+### 撰写流程
+
+```
+第一步：生成权利要求书（最关键，先写）
+  ① 独立权利要求：基于 KeyFeatures 写最宽 claim
+  ② 从属权利要求：5-15 条，逐步限缩，提供防御层
+
+第二步：分章节生成说明书
+  技术领域 → 背景技术（引用 Stage 1 专利）→ 发明内容 → 具体实施方式 → 摘要
+
+第三步：SelfReviewer 模拟审查员自审
+  → 维度：新颖性、创造性、实用性、充分公开性、claim 清楚性
+  → 输出 decision（通过 / 小改 / 大改）+ 修改建议
+
+第四步：导出
+  → patent_draft.md（markdown 格式，可直接阅读）
+  → patent_draft.docx（python-docx 生成，Word 兼容）
+  → claim_charts.md（Claim Chart 表格汇总，供人工审阅）
+```
+
+### 专利标准结构
 
 ```
 1. 发明名称
 2. 技术领域
-3. 背景技术          ← 引用 Stage 1 的相关专利
+3. 背景技术          ← 引用检索到的相关专利
 4. 发明内容
    4.1 要解决的技术问题
    4.2 技术方案       ← 与权利要求书呼应
@@ -163,49 +317,23 @@ max_risk > partial_risk_score (0.4) ？
 5. 附图说明          ← 示意图文字描述
 6. 具体实施方式      ← 至少 3 个实施例
 7. 权利要求书        ← 法律核心
-   - 1 条独立权利要求（覆盖所有 KeyFeatures，写到最宽）
-   - N 条从属权利要求（逐步限缩，提供防御层）
 8. 说明书摘要
-```
-
-### 3.2 写作流程
-
-```
-第一步：生成权利要求书（最关键，先写）
-  ① ClaimsGenerator.write_independent_claim(idea)
-     → 基于 KeyFeatures 生成最宽独立 claim
-  ② ClaimsGenerator.write_dependent_claims(independent_claim)
-     → 生成 5-15 条从属 claim，逐步限缩
-
-第二步：分章节生成说明书
-  → 依序生成：技术领域 → 背景技术 → 发明内容 → 实施方式 → 摘要
-  → 每节 LLM 写初稿 → 自我精修
-
-第三步：SelfReviewer 模拟审查员自审
-  → 维度：新颖性、创造性、实用性、说明书充分公开性、claim 清楚性
-  → 输出 decision（通过 / 小改 / 大改）+ 修改建议
-
-第四步：导出
-  → patent_draft.md（markdown 格式）
-  → patent_draft.docx（python-docx 生成）
-  → claim_charts.md（所有 Claim Chart 表格，供人工审阅）
 ```
 
 ---
 
 ## 中断与恢复
 
-每个 Stage 完成后输出 JSON 落盘，支持从任意阶段断点续跑：
+| 输出文件 | 对应 Stage | 存在即视为完成 |
+|---|---|---|
+| `stage1_patents.json` | Stage 1：专利检索 | ✓ |
+| `stage2_papers.json` | Stage 2：学术检索 | ✓ |
+| `stage3_web.json` | Stage 3：网络讨论 | ✓ |
+| `stage4_landscape.json` | Stage 4：全景分析 | ✓ |
+| `stage5_ideas.json` | Stage 5：创新点生成 | ✓ |
+| `patent_draft.md` | Stage 6：初稿撰写 | ✓ |
 
-| 输出文件 | 对应 Stage |
-|---|---|
-| `stage1_patents.json` | Stage 1 完成标志 |
-| `stage2_ideas.json` | Stage 2 完成标志 |
-| `patent_draft.md` | Stage 3 完成标志 |
-
-Web UI 中点击 **中断** 按钮后，已完成阶段的产物保留，再点击 **恢复** 从下一个未完成 Stage 继续。
-
-CLI 中使用 `--skip-stage1` / `--skip-stage2` 跳过已完成阶段。
+Web UI 中点击**中断**后，已完成 Stage 的 JSON 保留；再点击**恢复**，从第一个缺失 Stage 继续。
 
 ---
 
@@ -215,54 +343,73 @@ CLI 中使用 `--skip-stage1` / `--skip-stage2` 跳过已完成阶段。
 patent_agent/
 ├── README.md
 ├── requirements.txt
-├── .env.example                  环境变量模板
-├── config.py                     配置 + 超参（含详细中文注释）
-├── run_patent_agent.py           CLI 入口（三阶段贯通 + 断点恢复）
+├── config.py                       配置 + 超参（含中文注释）
+├── run_patent_agent.py             CLI 入口
 │
-├── prompts/                      Prompt 集中管理
-│   ├── retrieval_prompts.json
-│   ├── ideation_prompts.json
-│   ├── claim_chart_prompts.json
-│   └── drafting_prompts.json
+├── prompts/                        Prompt 集中管理（JSON 格式）
+│   ├── retrieval_prompts.json      检索相关 prompt
+│   ├── ideation_prompts.json       全景分析 / TRIZ / Idea 生成 / Claim Chart
+│   ├── claim_chart_prompts.json    Claim Chart 元素分解与对比
+│   └── drafting_prompts.json       专利章节撰写
 │
-├── llm/                          LLM 抽象层
-│   ├── client.py                 OpenAI 兼容客户端（DeepSeek/OpenAI/通义）
-│   └── utils.py                  JSON 解析、tagged list 解析
+├── llm/                            LLM 抽象层
+│   ├── client.py                   OpenAI 兼容客户端
+│   └── utils.py                    JSON 解析、tagged list 解析
 │
-├── retrieval/                    Stage 1
-│   ├── patent_node.py            PatentNode 数据结构
-│   ├── crawler.py                检索式生成 + 引证展开决策
-│   ├── selector.py               相关性打分
-│   ├── patent_agent.py           Stage 1 主控
+├── retrieval/                      Stage 1-3
+│   ├── patent_node.py              PatentNode 数据结构
+│   ├── paper_node.py               PaperNode 数据结构
+│   ├── web_node.py                 WebNode 数据结构
+│   ├── patent_agent.py             Stage 1 主控（专利检索 + 引证展开）
+│   ├── academic_agent.py           Stage 2 主控（arxiv 检索）
+│   ├── web_agent.py                Stage 3 主控（网络讨论检索）
+│   ├── crawler.py                  检索式生成（专利 / arxiv / 网络）
+│   ├── selector.py                 LLM 相关性打分（专利 / 论文）
 │   └── sources/
-│       ├── base.py               PatentSourceBase 抽象基类
-│       ├── google_patents_cn.py  SerpAPI 实现（带本地文件缓存）
-│       └── cnipa.py              CNIPA 预留接口
+│       ├── base.py                 PatentSourceBase 抽象基类
+│       ├── google_patents_cn.py    专利检索（SerpAPI google_patents engine）
+│       ├── arxiv_source.py         arxiv 检索（免费 API，5s 限速，自动重试）
+│       └── web_search.py           网络检索（SerpAPI google engine）
 │
-├── ideation/                     Stage 2
-│   ├── landscape_analyzer.py     全景聚类分析
-│   ├── idea_generator.py         反思循环 + Claim Chart 反馈修订
-│   ├── claim_chart.py            ClaimChart（三步实现 + JSON/Markdown 双输出）
-│   └── novelty_checker.py        多轮规避检查 + 自动 Refine
+├── ideation/                       Stage 4-5
+│   ├── landscape_analyzer.py       Stage 4：三源全景分析
+│   ├── idea_generator.py           Stage 5：TRIZ 分析 + Idea 生成 + 反思
+│   ├── claim_chart.py              Claim Chart 构建（all-elements rule）
+│   └── novelty_checker.py          新颖性检查 + 规避 Refine 循环
 │
-├── drafting/                     Stage 3
-│   ├── claims_generator.py       独立/从属权利要求生成
-│   ├── patent_drafter.py         分章节生成（先 claim 后说明书）
-│   ├── self_reviewer.py          模拟审查员自审
-│   └── exporter.py               markdown / docx / Claim Chart 表格导出
+├── drafting/                       Stage 6
+│   ├── claims_generator.py         权利要求书生成
+│   ├── patent_drafter.py           分章节说明书生成
+│   ├── self_reviewer.py            模拟审查员自审
+│   └── exporter.py                 markdown / docx / Claim Chart 导出
 │
-├── app/                          Web 服务
-│   ├── server.py                 FastAPI（10 个 REST 接口 + SSE）
-│   ├── runner.py                 PipelineRunner 单例（任务生命周期管理）
-│   ├── events.py                 AgentContext + SSE 事件系统
-│   └── static/                   前端（Vue 3 CDN，零构建）
+├── app/                            Web 服务
+│   ├── server.py                   FastAPI（REST 接口 + SSE 流式推送）
+│   ├── runner.py                   PipelineRunner 单例（任务生命周期管理）
+│   ├── events.py                   AgentContext + SSE 事件系统
+│   └── static/                     前端（Vue 3 CDN，零构建）
 │       ├── index.html
 │       ├── app.js
 │       └── styles.css
 │
+├── tests/
+│   └── test_academic_retrieval.py  学术检索模块独立测试脚本
+│
 └── data/
-    ├── cache/                    SerpAPI 响应本地缓存
-    └── outputs/                  每次 run 的产物目录（按时间戳命名）
+    ├── cache/                      API 响应本地缓存
+    │   ├── google_patents/         SerpAPI 专利缓存
+    │   ├── arxiv/                  arxiv 搜索结果 + 论文详情缓存
+    │   └── web_search/             SerpAPI 网络搜索缓存
+    └── outputs/                    每次 run 的产物（按时间戳命名）
+        └── YYYYMMDD_HHMMSS_<方向>/
+            ├── stage1_patents.json
+            ├── stage2_papers.json
+            ├── stage3_web.json
+            ├── stage4_landscape.json
+            ├── stage5_ideas.json
+            ├── patent_draft.md
+            ├── patent_draft.docx
+            └── claim_charts.md
 ```
 
 ---
@@ -276,15 +423,13 @@ patent_agent/
 | Python | 3.9 及以上 |
 | 操作系统 | macOS / Linux / Windows（WSL2 推荐）|
 | 内存 | 建议 4GB 以上（LLM 为网络 API 调用，无 GPU 需求）|
-| 网络 | 需能访问 LLM API + SerpAPI（SerpAPI 在服务器侧请求 Google，本地不需要代理）|
+| 网络 | 需访问 LLM API + SerpAPI + arxiv.org |
 
 ### 1. 安装依赖
 
 ```bash
-# 推荐先建虚拟环境
 python -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
-
 pip install -r requirements.txt
 ```
 
@@ -294,18 +439,20 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-编辑 `.env`，填入以下字段：
+编辑 `.env`：
 
 ```dotenv
 # LLM（DeepSeek 默认，兼容 OpenAI 协议）
 LLM_PROVIDER=deepseek
-LLM_API_KEY=sk-xxxxxxxxxxxxxxxx    # 申请：https://platform.deepseek.com/api-keys
+LLM_API_KEY=sk-xxxxxxxxxxxxxxxx
 LLM_BASE_URL=https://api.deepseek.com/v1
 LLM_MODEL=deepseek-chat
 
-# SerpAPI（Google Patents 检索）
-SERPAPI_KEY=xxxxxxxxxxxxxxxx        # 申请：https://serpapi.com/manage-api-key
+# SerpAPI（专利检索 + 网络讨论检索，均通过 SerpAPI 调用）
+SERPAPI_KEY=xxxxxxxxxxxxxxxx
 ```
+
+> arxiv 使用**免费公开 API**，无需 Key。
 
 ### 3-A. 启动 Web UI（推荐）
 
@@ -315,9 +462,9 @@ python -m uvicorn app.server:app --host 127.0.0.1 --port 8000
 ```
 
 **Web UI 功能：**
-- 输入专利方向 + 调整高级参数（检索数量、Idea 数量等）
-- SSE 实时流式展示三阶段进度：专利列表 / Landscape / Idea 反思轮次 / Claim Chart / 章节
-- **中断 / 恢复**：可随时暂停，已完成阶段产物保留，恢复后从下一阶段继续
+- 输入技术方向 + 调整高级参数（9 项，含三路检索参数）
+- SSE 实时流式展示 6 阶段进度：专利列表 / 论文列表 / 网页列表 / 全景报告 / Idea（含 TRIZ 分析 + Claim Chart）/ 初稿章节
+- **中断 / 恢复**：随时暂停，已完成 Stage 产物保留
 - 历史记录侧边栏：点击任意历史 run 加载查看
 - 一键下载 `patent_draft.md` / `patent_draft.docx` / `claim_charts.md`
 
@@ -325,39 +472,64 @@ python -m uvicorn app.server:app --host 127.0.0.1 --port 8000
 
 ```bash
 python run_patent_agent.py --direction "基于多模态大模型的工业设备故障诊断"
+```
 
-# 跳过已完成阶段（断点续跑）
-python run_patent_agent.py --direction "..." --skip-stage1
-python run_patent_agent.py --direction "..." --skip-stage1 --skip-stage2
+### 4. 学术检索模块测试
+
+```bash
+# 快速验证（约 1 分钟，不发完整 Agent 请求）
+python -m tests.test_academic_retrieval
+
+# 完整端到端测试（约 5 分钟）
+python -m tests.test_academic_retrieval --full
 ```
 
 ---
-### 常见问题
 
-**Stage 2 耗时过长**：`claim_chart_top_k` 是主要耗时来源。快速测试建议设置 `claim_chart_top_k=3`、`num_ideas=1`、`num_idea_reflections=1`，全程约 30 分钟。
+## 超参说明
 
-**LLM 调用失败**：代码使用 `backoff` 自动重试（最多 3 次指数退避）。检查 `.env` 中 `LLM_API_KEY` 是否有效，以及是否需要配置 `HTTPS_PROXY` 环境变量。
+所有超参在 `config.py` 的 `DEFAULT_HYPERPARAMS` 中定义，可通过 Web UI 高级参数面板覆盖：
 
-**中断后恢复失败**：检查 `data/outputs/<run_dir>/` 下对应 Stage 的 JSON 是否完整。如文件在写入中途被强制终止导致内容损坏，删除该文件后重新运行。
+### Stage 1：专利检索
 
-**端口冲突**：`lsof -i :8000` 查看占用进程，`kill -9 <PID>` 结束后重启。
-
-### 性能参考（DeepSeek-V3，快速测试参数）
-
-| 阶段 | 耗时 | LLM 调用次数 |
+| 参数 | 默认值 | 含义 |
 |---|---|---|
-| Stage 1 检索（1 条检索式，不展开引证）| ~3 分钟 | 3-5 次 |
-| Stage 2 Idea 生成（1 个 Idea，1 轮反思，3 篇 Claim Chart）| ~10 分钟 | ~20 次 |
-| Stage 3 撰写 | ~15 分钟 | ~15 次 |
-| **合计** | **~30 分钟** | **~40 次** |
+| `search_queries` | 5 | 生成的中文检索式数量 |
+| `search_patents_per_query` | 10 | 每条检索式召回的专利上限 |
+| `expand_layers` | 2 | 引证网络展开层数（0=不展开） |
+| `expand_patents_per_layer` | 15 | 每层取前 N 篇专利展开引证 |
+| `threads_num` | 8 | 并发线程数（SerpAPI 有 QPS 限制，建议 ≤10） |
+| `selector_threshold` | 0.5 | 相关性阈值，同时影响引证扩展专利过滤线和位置打分下界 |
 
-生产参数（`search_queries=5, expand_layers=2, num_ideas=3, claim_chart_top_k=8`）耗时约 90-150 分钟。
+### Stage 2：学术检索
+
+| 参数 | 默认值 | 含义 |
+|---|---|---|
+| `paper_search_queries` | 3 | 生成的英文 arxiv 检索式数量 |
+| `paper_search_per_query` | 5 | 每条检索式召回的论文数量 |
+
+### Stage 3：网络讨论检索
+
+| 参数 | 默认值 | 含义 |
+|---|---|---|
+| `web_search_queries` | 2 | 生成的网络检索式数量 |
+| `web_search_per_query` | 5 | 每条检索式召回的网页数量 |
+
+### Stage 5：创新点生成
+
+| 参数 | 默认值 | 含义 |
+|---|---|---|
+| `num_ideas` | 3 | 候选 Idea 数量 |
+| `num_idea_reflections` | 3 | 每个 Idea 的反思迭代轮数（含首轮） |
+| `claim_chart_top_k` | 3 | 每个 Idea 对比的专利数（主要耗时来源） |
+| `max_risk_score` | 0.7 | 风险上限，超过则标记 is_acceptable=False |
+| `partial_risk_score` | 0.4 | 风险下限，低于则直接通过无需 Refine |
 
 ---
 
 ## 切换 LLM
 
-修改 `.env` 中三个字段即可，所有提供商均兼容 OpenAI Chat Completions 协议：
+修改 `.env` 中三个字段即可（所有提供商均兼容 OpenAI Chat Completions 协议）：
 
 ```dotenv
 # DeepSeek（默认）
@@ -378,23 +550,34 @@ LLM_MODEL=qwen-max
 
 ---
 
-## 超参说明
+## 性能参考（DeepSeek-V3，快速测试参数）
 
-所有超参在 `config.py` 的 `DEFAULT_HYPERPARAMS` 中定义，可通过 Web UI 的高级参数面板或 CLI 参数覆盖：
-
-| 参数 | 默认值 | 含义 |
+| 阶段 | 耗时估算 | 主要耗时来源 |
 |---|---|---|
-| `search_queries` | 5 | Crawler 生成的检索式数量 |
-| `search_patents_per_query` | 10 | 每条检索式召回的专利上限（SerpAPI 限制 10-100）|
-| `expand_layers` | 2 | 引证网络展开层数（0=不展开，每多一层 API 消耗翻倍）|
-| `expand_patents_per_layer` | 15 | 每层取前 N 篇专利展开引证 |
-| `threads_num` | 8 | 并发线程数（SerpAPI 免费额度有 QPS 限制，建议≤10）|
-| `selector_threshold` | 0.5 | 相关性分数阈值，高于此值进入 Stage 2 |
-| `num_ideas` | 3 | 生成候选 Idea 的数量 |
-| `num_idea_reflections` | 3 | 每个 Idea 的反思轮数 |
-| `claim_chart_top_k` | 3 | 每个 Idea 对比的专利数（主要耗时来源）|
-| `max_risk_score` | 0.7 | 风险上限，超过则触发 Refine |
-| `partial_risk_score` | 0.4 | 风险下限，低于则直接通过 |
+| Stage 1 专利检索（2 条检索式，不展开引证）| ~3 分钟 | SerpAPI 调用 |
+| Stage 2 学术检索（2 条检索式，5 篇/条）| ~5 分钟 | arxiv API 限速（5s/次）|
+| Stage 3 网络检索（2 条检索式）| ~1 分钟 | SerpAPI 调用 |
+| Stage 4 全景分析 | ~2 分钟 | 1 次长上下文 LLM 调用 |
+| Stage 5 Idea 生成（1 个 Idea，3 轮反思，3 篇 Claim Chart）| ~15 分钟 | TRIZ + Claim Chart LLM 调用 |
+| Stage 6 初稿撰写 | ~10 分钟 | 分章节 LLM 调用 |
+| **合计** | **~35 分钟** | |
+
+生产参数（`search_queries=5, expand_layers=2, num_ideas=3, claim_chart_top_k=8`）耗时约 120-180 分钟。
 
 ---
 
+## 常见问题
+
+**Stage 2 arxiv 返回空结果**：arxiv API 有限速（5s 间隔，超出返回 429）。代码会自动重试 5 次（指数退避，最长等待 80s）。若仍失败，检查网络是否能访问 `export.arxiv.org`。
+
+**Stage 2 arxiv 方法段为空**：ar5iv 并非所有论文都有 HTML 版本，方法段为空时论文仍会保留（abstract 作为主要信息来源）。
+
+**Stage 3 网络检索为空**：检查 `SERPAPI_KEY` 是否有效，以及 SerpAPI 余额是否充足。
+
+**Stage 5 Idea 风险分高**：可增加 `claim_chart_top_k` 提高覆盖面，或手动调整 `max_risk_score` / `partial_risk_score` 阈值。
+
+**中断后恢复失败**：检查 `data/outputs/<run_dir>/` 下对应 Stage 的 JSON 是否完整。若写入中途被强制终止导致文件损坏，删除该文件后重新运行。
+
+**端口冲突**：`lsof -i :8000` 查看占用进程，`kill -9 <PID>` 结束后重启。
+
+**LLM 调用失败**：代码使用 `backoff` 自动重试（最多 3 次指数退避）。检查 `.env` 中 `LLM_API_KEY` 是否有效。

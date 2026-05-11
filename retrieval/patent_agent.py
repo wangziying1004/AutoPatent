@@ -62,7 +62,10 @@ class PatentRetrievalAgent:
                 self.root.extra["recall_patents"].append(node.pub_no)
             self.papers_queue.append(node)
 
-    def _fetch_and_score(self, pub_no: str, source_tag: str, depth: int) -> Optional[PatentNode]:
+    def _fetch_and_score(
+        self, pub_no: str, source_tag: str, depth: int,
+        rank_idx: Optional[int] = None, rank_total: int = 1,
+    ) -> Optional[PatentNode]:
         self.ctx.check_cancel()
         detail = self.source.get_patent(pub_no)
         if not detail:
@@ -71,11 +74,18 @@ class PatentRetrievalAgent:
         if not self._is_new(pub_no, family_id):
             return None
         self.ctx.check_cancel()
-        score = self.selector.score(
-            self.user_query,
-            detail.get("title_cn", "") or detail.get("title_en", ""),
-            detail.get("abstract", ""),
-        )
+        if rank_idx is not None:
+            # Google Patents already returns results in relevance order;
+            # map position to [threshold, 1.0] so all search results clear selector_threshold
+            # while preserving ranking as expansion priority signal.
+            threshold = self.hp["selector_threshold"]
+            score = threshold + (1.0 - threshold) * (rank_total - rank_idx) / rank_total
+        else:
+            score = self.selector.score(
+                self.user_query,
+                detail.get("title_cn", "") or detail.get("title_en", ""),
+                detail.get("abstract", ""),
+            )
         node_attrs = {
             **detail,
             "depth": depth,
@@ -118,8 +128,12 @@ class PatentRetrievalAgent:
             except Exception as e:
                 print(f"[Stage1.search] query={q} failed: {e}")
                 return
-            for pub_no in pub_nos:
-                node = self._fetch_and_score(pub_no, source_tag="Search", depth=0)
+            total = len(pub_nos)
+            for idx, pub_no in enumerate(pub_nos):
+                node = self._fetch_and_score(
+                    pub_no, source_tag="Search", depth=0,
+                    rank_idx=idx, rank_total=total,
+                )
                 if node is not None:
                     self.root.child[q].append(node)
 

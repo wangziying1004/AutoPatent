@@ -21,11 +21,18 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 class StartRunRequest(BaseModel):
     direction: str
     end_date: Optional[str] = None
+    # Stage 1 params
     num_ideas: Optional[int] = None
     num_idea_reflections: Optional[int] = None
     expand_layers: Optional[int] = None
     search_queries: Optional[int] = None
     search_patents_per_query: Optional[int] = None
+    # Stage 2 params
+    paper_search_queries: Optional[int] = None
+    paper_search_per_query: Optional[int] = None
+    # Stage 3 params
+    web_search_queries: Optional[int] = None
+    web_search_per_query: Optional[int] = None
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -41,7 +48,7 @@ def start_run(req: StartRunRequest):
     if runner.is_running():
         raise HTTPException(409, "已有任务正在运行，请先中断或等待完成")
     hyperparams = {k: v for k, v in req.model_dump().items()
-                   if k != "direction" and k != "end_date" and v is not None}
+                   if k not in ("direction", "end_date") and v is not None}
     state = runner.start(direction=req.direction, end_date=req.end_date, hyperparams=hyperparams)
     return state.to_dict()
 
@@ -115,6 +122,29 @@ def history():
     return {"items": list_history()}
 
 
+@app.get("/api/runs/{dir_name}/stage/{stage}")
+def get_stage_data(dir_name: str, stage: int):
+    base = (config.OUTPUT_DIR / dir_name).resolve()
+    if not str(base).startswith(str(config.OUTPUT_DIR.resolve())):
+        raise HTTPException(400, "非法路径")
+    file_map = {
+        1: "stage1_patents.json",
+        2: "stage2_papers.json",
+        3: "stage3_web.json",
+        4: "stage4_landscape.json",
+        5: "stage5_ideas.json",
+    }
+    if stage not in file_map:
+        raise HTTPException(400, "stage 必须是 1-5（stage 6 使用 /draft 端点）")
+    path = base / file_map[stage]
+    # backward compat: old stage 5 data was saved as stage2_ideas.json
+    if stage == 5 and not path.exists():
+        path = base / "stage2_ideas.json"
+    if not path.exists():
+        raise HTTPException(404, f"stage{stage} 数据不存在")
+    return JSONResponse(json.loads(path.read_text(encoding="utf-8")))
+
+
 @app.get("/api/runs/{dir_name}/draft")
 def get_draft(dir_name: str):
     path = (config.OUTPUT_DIR / dir_name / "patent_draft.md").resolve()
@@ -133,20 +163,6 @@ def get_charts(dir_name: str):
     if not path.exists():
         raise HTTPException(404, "claim chart 不存在")
     return {"markdown": path.read_text(encoding="utf-8")}
-
-
-@app.get("/api/runs/{dir_name}/stage/{stage}")
-def get_stage_data(dir_name: str, stage: int):
-    base = (config.OUTPUT_DIR / dir_name).resolve()
-    if not str(base).startswith(str(config.OUTPUT_DIR.resolve())):
-        raise HTTPException(400, "非法路径")
-    file_map = {1: "stage1_patents.json", 2: "stage2_ideas.json", 3: "stage3_review.json"}
-    if stage not in file_map:
-        raise HTTPException(400, "stage 必须是 1/2/3")
-    path = base / file_map[stage]
-    if not path.exists():
-        raise HTTPException(404, f"stage{stage} 数据不存在")
-    return JSONResponse(json.loads(path.read_text(encoding="utf-8")))
 
 
 @app.get("/api/runs/{dir_name}/download/{filename}")

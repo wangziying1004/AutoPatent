@@ -9,5 +9,13 @@
 
   "score_relevance_system": "你是一名专利相关性评分员。判断给定专利与用户研究方向的技术相关性。只输出 True 或 False，不要任何其他内容。",
 
-  "score_relevance": "用户研究方向：{user_query}\n\n候选专利：\n标题：{title}\n摘要：{abstract}\n\n该专利是否与用户研究方向高度相关（技术领域吻合，且解决类似的技术问题）？\n\n只输出 True 或 False。\n答："
+  "score_relevance": "用户研究方向：{user_query}\n\n候选专利：\n标题：{title}\n摘要：{abstract}\n\n该专利是否与用户研究方向高度相关（技术领域吻合，且解决类似的技术问题）？\n\n只输出 True 或 False。\n答：",
+
+  "generate_arxiv_query_system": "You are an expert academic researcher. Generate concise English search queries to find the most relevant academic papers on arxiv.org for the given research topic. Focus on specific algorithms, methods, tasks, and application domains.",
+
+  "generate_arxiv_query": "Research topic: {user_query}\n\nGenerate {num_queries} different English search queries for arxiv.org. Each query should cover a different angle (e.g., core algorithm, application task, key technical component). Queries should be short and precise — 3 to 6 words each.\n\nOutput one query per line using square brackets:\n[Search]query 1[/Search]\n[Search]query 2[/Search]\n...",
+
+  "generate_web_query_system": "你是一名技术研究员，需要通过搜索引擎找到关于某个技术方向的最新讨论、博客、社区观点和实践经验。生成的检索式应覆盖中英文，面向技术论坛、博客和社区。",
+
+  "generate_web_query": "研究方向：{user_query}\n\n请生成 {num_queries} 条不同角度的网络检索式，用于查找该方向的：最新技术讨论、实践经验、社区观点、已知痛点或挑战。检索式应简洁（5-10词），中英文均可。\n\n严格按以下格式输出：\n[Search]检索式1[/Search]\n[Search]检索式2[/Search]\n..."
 }

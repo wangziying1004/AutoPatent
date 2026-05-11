@@ -6,6 +6,8 @@ import config
 from app.events import AgentContext
 from llm import LLMClient, get_default_client, get_response_from_llm, extract_json_between_markers
 from retrieval.patent_node import PatentNode
+from retrieval.paper_node import PaperNode
+from retrieval.web_node import WebNode
 
 
 class LandscapeAnalyzer:
@@ -28,23 +30,61 @@ class LandscapeAnalyzer:
             lines.append(
                 f"- 公开号 {p.pub_no} | 标题：{p.title} | 摘要：{p.abstract[:150]} | 独立 claim 节选：{claim}"
             )
-        return "\n".join(lines)
+        return "\n".join(lines) if lines else "(暂无相关专利)"
 
-    def analyze(self, user_query: str, patents: List[PatentNode]) -> Dict:
+    @staticmethod
+    def _summarize_papers(papers: List[PaperNode], max_items: int = 15) -> str:
+        lines = []
+        for p in papers[:max_items]:
+            method_snippet = (p.method_text[:200] + "...") if p.method_text else "（暂无方法章节）"
+            lines.append(
+                f"- arXiv:{p.arxiv_id} | 标题：{p.title} | "
+                f"摘要：{p.abstract[:150]} | 核心方法：{method_snippet}"
+            )
+        return "\n".join(lines) if lines else "(暂无相关学术论文)"
+
+    @staticmethod
+    def _summarize_web_refs(web_refs: List[WebNode], max_items: int = 15) -> str:
+        lines = []
+        for r in web_refs[:max_items]:
+            lines.append(
+                f"- [{r.domain}] {r.title} | {r.snippet[:200]}"
+            )
+        return "\n".join(lines) if lines else "(暂无相关网络讨论)"
+
+    def analyze(
+        self,
+        user_query: str,
+        patents: List[PatentNode],
+        papers: Optional[List[PaperNode]] = None,
+        web_refs: Optional[List[WebNode]] = None,
+    ) -> Dict:
+        papers = papers or []
+        web_refs = web_refs or []
         self.ctx.check_cancel()
-        self.ctx.emit(stage=2, type_="landscape_started", patent_count=len(patents))
-        if not patents:
+        self.ctx.emit(
+            stage=4, type_="landscape_started",
+            patent_count=len(patents),
+            paper_count=len(papers),
+            web_ref_count=len(web_refs),
+        )
+        if not patents and not papers and not web_refs:
             report = {
                 "tech_routes": [],
                 "unexplored_gaps": [],
                 "common_features": [],
-                "opportunity_summary": "未检索到相关专利",
+                "academic_insights": [],
+                "web_insights": [],
+                "opportunity_summary": "未检索到相关专利、论文或网络讨论",
             }
-            self.ctx.emit(stage=2, type_="landscape_done", report=report)
+            self.ctx.emit(stage=4, type_="landscape_done", report=report)
             return report
+
         prompt = self.prompts["landscape_analyze"].format(
             user_query=user_query,
             patents_summary=self._summarize_patents(patents),
+            papers_summary=self._summarize_papers(papers),
+            web_refs_summary=self._summarize_web_refs(web_refs),
         )
         text, _ = get_response_from_llm(
             prompt,
@@ -59,8 +99,10 @@ class LandscapeAnalyzer:
                 "tech_routes": [],
                 "unexplored_gaps": [],
                 "common_features": [],
+                "academic_insights": [],
+                "web_insights": [],
                 "opportunity_summary": "解析失败",
                 "_raw": text,
             }
-        self.ctx.emit(stage=2, type_="landscape_done", report=report)
+        self.ctx.emit(stage=4, type_="landscape_done", report=report)
         return report

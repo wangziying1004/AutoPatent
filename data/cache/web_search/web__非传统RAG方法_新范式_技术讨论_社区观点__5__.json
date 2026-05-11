@@ -1,0 +1,74 @@
+{
+  "results": [
+    {
+      "url": "https://zhuanlan.zhihu.com/p/1984948557493592394",
+      "title": "从RAG 到Context：2025 年RAG 技术年终总结",
+      "snippet": "我们常强调RAG 本身是一种架构范式而非具体应用，但不可否认，知识库是RAG 最直观和成功的应用形态。随着AI Agent 开发的蓬勃兴起，一个显著的趋势是：Agent 的复杂 ...",
+      "domain": "zhuanlan.zhihu.com",
+      "pub_date": ""
+    },
+    {
+      "url": "https://bbs.huaweicloud.com/blogs/473919",
+      "title": "RAG新范式：如何用检索增强生成突破大模型的“知识幻觉”瓶颈",
+      "snippet": "RAG新范式不是简单的技术改进，而是对检索-生成交互机制的重构。它超越了传统\"检索→拼接→生成\"的线性流程，引入动态可信度评估和上下文感知机制，使系统能够 ...",
+      "domain": "bbs.huaweicloud.com",
+      "pub_date": "2026年2月9日"
+    },
+    {
+      "url": "https://hub.baai.ac.cn/view/48929",
+      "title": "RAG 的概念很糟糕，让大家忽略了应用构建中最关键的问题",
+      "snippet": "在过去五到十年里，出现了一些新的原语和构建分布式系统的方法，而这些显然不存在于更老的技术中。 比如读写分离、存储和计算分离。Chroma 是用Rust 编写的， ...",
+      "domain": "hub.baai.ac.cn",
+      "pub_date": "2025年9月15日"
+    },
+    {
+      "url": "https://github.com/km1994/awesomerag_paper",
+      "title": "km1994/AwesomeRAG_paper: RAG 论文学习",
+      "snippet": "传统的RAG方法允许模型在生成答案时参考文档，但未能充分利用固定领域设置下的学习机会；而基于微调的方法可以学习文档中的普遍模式，但未能充分利用测试时的文档信息. RAFT的 ...",
+      "domain": "github.com",
+      "pub_date": ""
+    },
+    {
+      "url": "https://www.woshipm.com/ai/6268338.html",
+      "title": "RAG技术全面解析：从技术原理到工程实践的完整指南",
+      "snippet": "RAG因其能够利用企业内部私有数据、有效减少幻觉、并且成本远低于模型微调（Fine-tuning）等优点，迅速成为构建企业级AI应用的首选范式。 RAG框架与工具的繁荣：LangChain、 ...",
+      "domain": "www.woshipm.com",
+      "pub_date": ""
+    },
+    {
+      "url": "https://adg.csdn.net/696f4f7c437a6b403369f96c.html",
+      "title": "不用RAG 也能做问答AI？30 分钟上手 - 火山引擎ADG 社区",
+      "snippet": "本文的目标是探讨2025 年检索增强生成（RAG）的现状，并深入分析关于“RAG 已死”的争论。我们将通过构建一个简单的RAG 替代方案，并将其与传统方法进行比较 ...",
+      "domain": "adg.csdn.net",
+      "pub_date": "2025年7月2日"
+    },
+    {
+      "url": "https://cloud.tencent.com/developer/article/2484182?policyId=1003",
+      "title": "干货！带你了解7种检索增强生成(RAG) 技术",
+      "snippet": "推测RAG是一种为给定查询生成多个答案的方法，利用检索模型提供相关信息。然后通过评分系统评估这些答案，选择最准确且上下文最合适的答案。这种方法有助于 ...",
+      "domain": "cloud.tencent.com",
+      "pub_date": "2025年1月5日"
+    },
+    {
+      "url": "https://developer.aliyun.com/article/1662956",
+      "title": "RAG 2.0 深入解读 - 阿里云开发者社区",
+      "snippet": "本文系统阐述RAG 2.0的核心技术体系，深入探讨混合检索、重排序、多模态融合与Agentic RAG等前沿实践，为构建新一代检索增强应用提供权威的技术选型 ...",
+      "domain": "developer.aliyun.com",
+      "pub_date": "2025年5月8日"
+    },
+    {
+      "url": "https://zhuanlan.zhihu.com/p/661465330",
+      "title": "LLM(21)：从RAG 到Self-RAG —— LLM 的知识增强",
+      "snippet": "RAG 方法使得开发者不必为每一个特定的任务重新训练整个大模型，只需要外挂上知识库，即可为模型提供额外的信息输入，提高其回答的准确性。RAG模型尤其适合知识密集型的任务。",
+      "domain": "zhuanlan.zhihu.com",
+      "pub_date": ""
+    },
+    {
+      "url": "https://juejin.cn/post/7561667434702618674",
+      "title": "RAG 已死，Agent 永生：理解AI 检索的范式革命",
+      "snippet": "在构建、优化和扩展基于检索增强生成（ RAG ）系统的 LLM 三年后，我认为我们正在见证基于 RAG 的架构的黄昏。随着上下文窗口的爆炸式增长和基于代理（ Agent ...",
+      "domain": "juejin.cn",
+      "pub_date": "2025年10月16日"
+    }
+  ]
+}

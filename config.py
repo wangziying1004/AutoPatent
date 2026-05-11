@@ -90,7 +90,7 @@ DEFAULT_HYPERPARAMS = {
     # 这是 Stage 2 最大的耗时来源：每张 chart = 3 次 LLM 调用 × 多轮 refine
     # 默认 8 篇 × 3 LLM × 3 轮 ≈ 72 次 LLM 调用，单 idea 约 4-6 分钟
     # 想加速可降到 3-5
-    "claim_chart_top_k": 8,
+    "claim_chart_top_k": 3,
 
     # claim chart 风险阈值上限（0-1）
     # max_risk > max_risk_score → idea 标记为不可接受 (is_acceptable=False)
@@ -101,4 +101,20 @@ DEFAULT_HYPERPARAMS = {
     # max_risk <= partial_risk_score → 直接通过，无需 refine
     # max_risk 在 partial 和 max 之间 → 触发 refine 循环改进 idea
     "partial_risk_score": 0.4,
+
+    # === Stage 2：学术论文检索 ===
+
+    # 生成多少条不同角度的 arxiv 检索式
+    "paper_search_queries": 3,
+
+    # 每条检索式从 arxiv 召回的论文数量
+    "paper_search_per_query": 5,
+
+    # === Stage 3：网络讨论检索 ===
+
+    # 生成多少条网络讨论检索式
+    "web_search_queries": 2,
+
+    # 每条检索式召回的网页数量
+    "web_search_per_query": 5,
 }

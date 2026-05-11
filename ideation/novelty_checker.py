@@ -57,7 +57,7 @@ class NoveltyChecker:
                 chart = self.builder.build(idea, prior, invention_elements=invention_elements)
                 charts.append(chart)
                 self.ctx.emit(
-                    stage=2,
+                    stage=5,
                     type_="claim_chart_built",
                     idea_idx=idea_idx,
                     round=round_idx,
@@ -80,7 +80,7 @@ class NoveltyChecker:
         results = []
         for i, idea in enumerate(ideas):
             print(f"[NoveltyChecker] checking idea {i+1}/{len(ideas)}: {idea.get('Title', '?')}")
-            self.ctx.emit(stage=2, type_="claim_chart_check_started", idea_idx=i + 1, idea_title=idea.get("Title", ""))
+            self.ctx.emit(stage=5, type_="claim_chart_check_started", idea_idx=i + 1, idea_title=idea.get("Title", ""))
             current = idea
             charts: List[ClaimChart] = []
             for r in range(max_refine_rounds + 1):
@@ -90,7 +90,7 @@ class NoveltyChecker:
                     break
                 max_risk = max(c.risk_score for c in charts)
                 print(f"  round {r}: max_risk = {max_risk:.2f}")
-                self.ctx.emit(stage=2, type_="risk_evaluated", idea_idx=i + 1, round=r, max_risk=max_risk)
+                self.ctx.emit(stage=5, type_="risk_evaluated", idea_idx=i + 1, round=r, max_risk=max_risk)
                 if max_risk <= self.hp["partial_risk_score"]:
                     print(f"  风险可接受，通过")
                     break
@@ -103,7 +103,7 @@ class NoveltyChecker:
                     print("  refine 失败，停止")
                     break
                 current = refined
-                self.ctx.emit(stage=2, type_="idea_refined", idea_idx=i + 1, round=r + 1, idea=current)
+                self.ctx.emit(stage=5, type_="idea_refined", idea_idx=i + 1, round=r + 1, idea=current)
             max_risk = max((c.risk_score for c in charts), default=0.0)
             entry = {
                 "idea": current,
@@ -112,5 +112,5 @@ class NoveltyChecker:
                 "is_acceptable": max_risk <= self.hp["max_risk_score"],
             }
             results.append(entry)
-            self.ctx.emit(stage=2, type_="idea_finalized", idea_idx=i + 1, max_risk=max_risk, is_acceptable=entry["is_acceptable"])
+            self.ctx.emit(stage=5, type_="idea_finalized", idea_idx=i + 1, max_risk=max_risk, is_acceptable=entry["is_acceptable"])
         return results

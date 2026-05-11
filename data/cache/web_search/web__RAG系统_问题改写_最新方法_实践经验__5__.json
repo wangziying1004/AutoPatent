@@ -1,0 +1,74 @@
+{
+  "results": [
+    {
+      "url": "https://blog.csdn.net/u013970991/article/details/160773300",
+      "title": "封神级RAG 优化实战，query 改写+ prompt 构建",
+      "snippet": "其实这两个环节，分别对应着RAG管线中的检索前优化和生成前优化，是提升RAG端到端效果最直接、成本最低的手段。今天我们就结合面试考点和实战经验，详细拆解 ...",
+      "domain": "blog.csdn.net",
+      "pub_date": "6天前"
+    },
+    {
+      "url": "https://developer.aliyun.com/article/1597056",
+      "title": "一文详谈RAG优化方案与实践 - 阿里云开发者社区",
+      "snippet": "本文深入解析检索增强生成（RAG）的核心优化方案。探讨其从初级到模块化的演进范式，并覆盖索引、召回及重排等关键优化环节，助您构建高质量、可扩展的RAG ...",
+      "domain": "developer.aliyun.com",
+      "pub_date": "2024年8月26日"
+    },
+    {
+      "url": "https://zhuanlan.zhihu.com/p/82037137675",
+      "title": "RAG实战(七) -query改写策略",
+      "snippet": "RAG中query如何进行改写在做RAG的过程中query改写是一个非常重要的问题，为什么这么说呢，用户的query其实展示的就是用户他想问的意图。",
+      "domain": "zhuanlan.zhihu.com",
+      "pub_date": "2025年10月22日"
+    },
+    {
+      "url": "https://post.smzdm.com/p/avv3mdn4",
+      "title": "你的RAG系统如何进行Query改写的？#人工智能#大模型#AI ...",
+      "snippet": "在RAG系统中，Query改写是提升检索精度的关键环节。它并非简单的语句重写，而是解决用户口语化表达与知识库专业术语之间的语义鸿沟、澄清模糊意图、并 ...",
+      "domain": "post.smzdm.com",
+      "pub_date": "2026年2月23日"
+    },
+    {
+      "url": "https://www.woshipm.com/share/6123958.html",
+      "title": "RAG实战篇：优化查询转换的五种高级方法，让大模型真正 ...",
+      "snippet": "在这篇文章中，我们将深入探讨如何通过高级查询转换技巧，优化大型语言模型的理解能力，从而更准确地把握用户的意图。 在《RAG实战篇：构建一个最小可行性的Rag系统》中，风叔 ...",
+      "domain": "www.woshipm.com",
+      "pub_date": ""
+    },
+    {
+      "url": "https://www.53ai.com/news/qianyanjishu/903.html",
+      "title": "RAG实践中的关键模块解析",
+      "snippet": "想知道RAG 实践中的关键模块有哪些吗？本文将深入解析RAG 实践中的关键模块，包括背景介绍、面临的挑战、整体架构、Query 理解、检索模型、生成模型、 ...",
+      "domain": "www.53ai.com",
+      "pub_date": "2024年4月17日"
+    },
+    {
+      "url": "https://cloud.tencent.com/developer/article/2498700",
+      "title": "从零开始优化RAG 流程的终极指南，解决检索增强生成的核心 ...",
+      "snippet": "RAG 工作流程包括预检索、检索及检索后三部分，可通过增强数据质量、优化索引结构等多种技术提升性能。不同分块技术和检索策略各有特点，混合搜索等方法 ...",
+      "domain": "cloud.tencent.com",
+      "pub_date": "2025年2月22日"
+    },
+    {
+      "url": "https://docs.feishu.cn/v/wiki/Z5TJw2EnQiAC4aknM1Ecvg1NnZb/ac",
+      "title": "RAG的query改造与转换",
+      "snippet": "RAG（Retrieval-Augmented Generation）检索增强生成，即大模型LLM在回答问题或生成文本时，会先从大量的文档中检索出相关信息，然后基于这些检索出的信息进行回答或生成 ...",
+      "domain": "docs.feishu.cn",
+      "pub_date": ""
+    },
+    {
+      "url": "https://developer.volcengine.com/articles/7390577255368130579",
+      "title": "RAG系统进阶：query rewrite高手必备的三大技巧，附代码实现",
+      "snippet": "一个好的RAG系统需要一个好的检索模块，而一个好的检索模块需要一个好的query理解模块。这个博客，主要介绍3个常见的query改写方式。 博客地址：",
+      "domain": "developer.volcengine.com",
+      "pub_date": "2024年7月11日"
+    },
+    {
+      "url": "https://blog.csdn.net/FrenzyTechAI/article/details/139107248",
+      "title": "高级RAG检索中的五种查询重写策略",
+      "snippet": "内容涵盖RAG四大核心步骤：文档切割、向量编码、相似检索与生成增强，并深入讲解多查询扩展、查询重写、查询翻译、上下文感知查询、文档合并、文档选择等 ...",
+      "domain": "blog.csdn.net",
+      "pub_date": "2024年5月22日"
+    }
+  ]
+}

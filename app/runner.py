@@ -13,10 +13,22 @@ import config
 from app.events import AgentContext, Event, RunCancelled
 from drafting import Exporter, PatentDrafter, SelfReviewer
 from ideation import IdeaGenerator, LandscapeAnalyzer, NoveltyChecker
-from retrieval import PatentNode, PatentRetrievalAgent
+from retrieval import (
+    PatentNode, PatentRetrievalAgent,
+    PaperNode, AcademicRetrievalAgent,
+    WebNode, WebDiscussionAgent,
+)
 
 
-STAGE_NAMES = {1: "专利检索", 2: "创新点生成", 3: "专利初稿"}
+STAGE_NAMES = {
+    1: "专利检索",
+    2: "学术检索",
+    3: "网络讨论",
+    4: "全景分析",
+    5: "创新点生成",
+    6: "专利初稿",
+}
+MAX_STAGE = 6
 
 
 @dataclass
@@ -115,7 +127,6 @@ class PipelineRunner:
             daemon=True,
         )
         self._thread.start()
-
         threading.Thread(target=self._dispatch_events, daemon=True).start()
         return state
 
@@ -134,7 +145,7 @@ class PipelineRunner:
             output_dir = Path(self._active_run.output_dir)
             stages_done = self._detect_completed_stages(output_dir)
             start_from = max(stages_done) + 1 if stages_done else 1
-            if start_from > 3:
+            if start_from > MAX_STAGE:
                 return None
             direction = self._active_run.direction
             existing_dir = output_dir.name
@@ -155,10 +166,17 @@ class PipelineRunner:
         done = []
         if (output_dir / "stage1_patents.json").exists():
             done.append(1)
-        if (output_dir / "stage2_ideas.json").exists():
+        if (output_dir / "stage2_papers.json").exists():
             done.append(2)
-        if (output_dir / "patent_draft.md").exists():
+        if (output_dir / "stage3_web.json").exists():
             done.append(3)
+        if (output_dir / "stage4_landscape.json").exists():
+            done.append(4)
+        # backward compat: old runs used stage2_ideas.json
+        if (output_dir / "stage5_ideas.json").exists() or (output_dir / "stage2_ideas.json").exists():
+            done.append(5)
+        if (output_dir / "patent_draft.md").exists():
+            done.append(6)
         return done
 
     def subscribe(self) -> Queue:
@@ -196,6 +214,13 @@ class PipelineRunner:
                     except Exception:
                         pass
 
+    def _update_state(self):
+        with self._lock:
+            if self._active_run:
+                self._active_run.updated_at = time.time()
+
+    # ---- pipeline orchestrator ----
+
     def _run_pipeline(self, state: RunState, end_date: Optional[str],
                       hyperparams: Dict, start_from_stage: int, output_dir: Path):
         ctx = AgentContext(
@@ -207,29 +232,74 @@ class PipelineRunner:
                  run_id=state.run_id, direction=state.direction,
                  start_from_stage=start_from_stage, output_dir=str(output_dir))
 
-        recalled: List[PatentNode] = []
         try:
+            # ── Stage 1: Patent retrieval ─────────────────────────────────
             if start_from_stage <= 1:
                 state.current_stage = 1
                 self._update_state()
-                recalled = self._stage1(ctx, state, end_date, hyperparams, output_dir)
+                patents = self._stage1(ctx, state, end_date, hyperparams, output_dir)
                 state.stages_done.append(1)
+                ctx.emit(stage=1, type_="stage_completed",
+                         recall_count=len(patents))
             else:
-                recalled = self._load_recalled(output_dir)
+                patents = self._load_stage1(output_dir)
 
             ctx.check_cancel()
+
+            # ── Stage 2: Academic paper retrieval ─────────────────────────
             if start_from_stage <= 2:
                 state.current_stage = 2
                 self._update_state()
-                self._stage2(ctx, state, recalled, hyperparams, output_dir)
+                papers = self._stage2(ctx, state, end_date, hyperparams, output_dir)
                 state.stages_done.append(2)
+                ctx.emit(stage=2, type_="stage_completed",
+                         recall_count=len(papers))
+            else:
+                papers = self._load_stage2(output_dir)
 
             ctx.check_cancel()
+
+            # ── Stage 3: Web discussion retrieval ─────────────────────────
             if start_from_stage <= 3:
                 state.current_stage = 3
                 self._update_state()
-                self._stage3(ctx, state, recalled, output_dir)
+                web_refs = self._stage3(ctx, state, end_date, hyperparams, output_dir)
                 state.stages_done.append(3)
+                ctx.emit(stage=3, type_="stage_completed",
+                         recall_count=len(web_refs))
+            else:
+                web_refs = self._load_stage3(output_dir)
+
+            ctx.check_cancel()
+
+            # ── Stage 4: Landscape analysis ───────────────────────────────
+            if start_from_stage <= 4:
+                state.current_stage = 4
+                self._update_state()
+                landscape = self._stage4(ctx, state, patents, papers, web_refs, output_dir)
+                state.stages_done.append(4)
+                ctx.emit(stage=4, type_="stage_completed")
+            else:
+                landscape = self._load_stage4(output_dir)
+
+            ctx.check_cancel()
+
+            # ── Stage 5: Idea generation + novelty check ──────────────────
+            if start_from_stage <= 5:
+                state.current_stage = 5
+                self._update_state()
+                self._stage5(ctx, state, landscape, patents, hyperparams, output_dir)
+                state.stages_done.append(5)
+                ctx.emit(stage=5, type_="stage_completed")
+
+            ctx.check_cancel()
+
+            # ── Stage 6: Patent drafting ──────────────────────────────────
+            if start_from_stage <= 6:
+                state.current_stage = 6
+                self._update_state()
+                self._stage6(ctx, state, patents, output_dir)
+                state.stages_done.append(6)
 
             with self._lock:
                 state.status = "completed"
@@ -237,6 +307,7 @@ class PipelineRunner:
             ctx.emit(stage=0, type_="all_done",
                      stages_done=state.stages_done,
                      elapsed=time.time() - state.started_at)
+
         except RunCancelled:
             with self._lock:
                 state.status = "interrupted"
@@ -251,10 +322,7 @@ class PipelineRunner:
                 state.updated_at = time.time()
             ctx.emit(stage=0, type_="error", message=str(e), traceback=tb)
 
-    def _update_state(self):
-        with self._lock:
-            if self._active_run:
-                self._active_run.updated_at = time.time()
+    # ---- stage implementations ----
 
     def _stage1(self, ctx: AgentContext, state: RunState,
                 end_date: Optional[str], hp: Dict, output_dir: Path) -> List[PatentNode]:
@@ -278,16 +346,94 @@ class PipelineRunner:
         )
         return recalled
 
-    def _load_recalled(self, output_dir: Path) -> List[PatentNode]:
+    @staticmethod
+    def _load_stage1(output_dir: Path) -> List[PatentNode]:
         path = output_dir / "stage1_patents.json"
         if not path.exists():
-            raise FileNotFoundError(f"找不到 stage1_patents.json，无法跳过 Stage 1")
+            raise FileNotFoundError("找不到 stage1_patents.json，无法跳过 Stage 1")
         data = json.loads(path.read_text(encoding="utf-8"))
         return [PatentNode(d) for d in data.get("recalled_patents", [])]
 
     def _stage2(self, ctx: AgentContext, state: RunState,
-                recalled: List[PatentNode], hp: Dict, output_dir: Path):
-        landscape = LandscapeAnalyzer(ctx=ctx).analyze(state.direction, recalled)
+                end_date: Optional[str], hp: Dict, output_dir: Path) -> List[PaperNode]:
+        agent = AcademicRetrievalAgent(
+            user_query=state.direction,
+            end_date=end_date,
+            hyperparams=hp,
+            ctx=ctx,
+        )
+        recalled = agent.run()
+        payload = {
+            "user_query": state.direction,
+            "recalled_arxiv_ids": [p.arxiv_id for p in recalled],
+            "recalled_papers": [p.to_dict() for p in recalled],
+        }
+        (output_dir / "stage2_papers.json").write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        return recalled
+
+    @staticmethod
+    def _load_stage2(output_dir: Path) -> List[PaperNode]:
+        path = output_dir / "stage2_papers.json"
+        if not path.exists():
+            return []
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return [PaperNode(d) for d in data.get("recalled_papers", [])]
+
+    def _stage3(self, ctx: AgentContext, state: RunState,
+                end_date: Optional[str], hp: Dict, output_dir: Path) -> List[WebNode]:
+        try:
+            agent = WebDiscussionAgent(
+                user_query=state.direction,
+                end_date=end_date,
+                hyperparams=hp,
+                ctx=ctx,
+            )
+            recalled = agent.run()
+        except Exception as e:
+            print(f"[Stage3] 网络讨论检索失败（不影响后续流程）: {e}")
+            recalled = []
+        payload = {
+            "user_query": state.direction,
+            "web_refs": [r.to_dict() for r in recalled],
+        }
+        (output_dir / "stage3_web.json").write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        return recalled
+
+    @staticmethod
+    def _load_stage3(output_dir: Path) -> List[WebNode]:
+        path = output_dir / "stage3_web.json"
+        if not path.exists():
+            return []
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return [WebNode(d) for d in data.get("web_refs", [])]
+
+    def _stage4(self, ctx: AgentContext, state: RunState,
+                patents: List[PatentNode], papers: List[PaperNode],
+                web_refs: List[WebNode], output_dir: Path) -> Dict:
+        landscape = LandscapeAnalyzer(ctx=ctx).analyze(
+            state.direction, patents, papers, web_refs
+        )
+        (output_dir / "stage4_landscape.json").write_text(
+            json.dumps({"landscape_report": landscape}, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        return landscape
+
+    @staticmethod
+    def _load_stage4(output_dir: Path) -> Dict:
+        path = output_dir / "stage4_landscape.json"
+        if not path.exists():
+            return {}
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data.get("landscape_report", {})
+
+    def _stage5(self, ctx: AgentContext, state: RunState,
+                landscape: Dict, patents: List[PatentNode],
+                hp: Dict, output_dir: Path):
         generator = IdeaGenerator(ctx=ctx)
         num_ideas = hp.get("num_ideas") or config.DEFAULT_HYPERPARAMS["num_ideas"]
         num_reflections = hp.get("num_idea_reflections") or config.DEFAULT_HYPERPARAMS["num_idea_reflections"]
@@ -304,41 +450,46 @@ class PipelineRunner:
             if idea is not None:
                 raw_ideas.append(idea)
         checker = NoveltyChecker(idea_generator=generator, hyperparams=hp, ctx=ctx)
-        refined = checker.filter_and_refine(raw_ideas, recalled)
+        refined = checker.filter_and_refine(raw_ideas, patents)
         payload = {
             "landscape_report": landscape,
             "raw_ideas": raw_ideas,
             "refined_ideas": refined,
         }
-        (output_dir / "stage2_ideas.json").write_text(
+        (output_dir / "stage5_ideas.json").write_text(
             json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
         )
 
-    def _stage3(self, ctx: AgentContext, state: RunState,
-                recalled: List[PatentNode], output_dir: Path):
-        stage2_path = output_dir / "stage2_ideas.json"
-        if not stage2_path.exists():
-            raise FileNotFoundError("缺少 stage2_ideas.json，无法生成初稿")
-        data = json.loads(stage2_path.read_text(encoding="utf-8"))
-        refined = data.get("refined_ideas", [])
+    @staticmethod
+    def _load_stage5(output_dir: Path) -> List[Dict]:
+        for name in ("stage5_ideas.json", "stage2_ideas.json"):
+            path = output_dir / name
+            if path.exists():
+                data = json.loads(path.read_text(encoding="utf-8"))
+                return data.get("refined_ideas", [])
+        return []
+
+    def _stage6(self, ctx: AgentContext, state: RunState,
+                patents: List[PatentNode], output_dir: Path):
+        refined = self._load_stage5(output_dir)
         if not refined:
-            raise ValueError("Stage 2 没有可用 idea")
+            raise ValueError("Stage 5 没有可用 idea，无法生成初稿")
         acceptable = [r for r in refined if r.get("is_acceptable")]
         pool = acceptable if acceptable else refined
         chosen = min(pool, key=lambda r: r.get("max_risk_score", 1.0))
         chosen_idea = chosen["idea"]
         chosen_charts = chosen.get("charts", [])
-        ctx.emit(stage=3, type_="idea_chosen",
+        ctx.emit(stage=6, type_="idea_chosen",
                  title=chosen_idea.get("Title", ""),
                  max_risk=chosen.get("max_risk_score", 0.0))
 
         drafter = PatentDrafter(ctx=ctx)
-        draft = drafter.draft(chosen_idea, charts=chosen_charts, prior_patents=recalled)
+        draft = drafter.draft(chosen_idea, charts=chosen_charts, prior_patents=patents)
 
         ctx.check_cancel()
-        ctx.emit(stage=3, type_="review_started")
-        review = SelfReviewer().review(draft, prior_patents=recalled)
-        ctx.emit(stage=3, type_="review_done", decision=review.get("decision", ""), review=review)
+        ctx.emit(stage=6, type_="review_started")
+        review = SelfReviewer().review(draft, prior_patents=patents)
+        ctx.emit(stage=6, type_="review_done", decision=review.get("decision", ""), review=review)
 
         exporter = Exporter(draft, claim_charts=chosen_charts)
         md_path = exporter.write_markdown(output_dir)
@@ -346,18 +497,17 @@ class PipelineRunner:
         try:
             docx_path = exporter.write_docx(output_dir)
         except Exception as e:
-            print(f"[Stage3] docx 导出失败: {e}")
+            print(f"[Stage6] docx 导出失败: {e}")
             docx_path = None
 
-        (output_dir / "stage3_review.json").write_text(
+        (output_dir / "stage6_review.json").write_text(
             json.dumps(review, ensure_ascii=False, indent=2), encoding="utf-8"
         )
-        (output_dir / "stage3_chosen_idea.json").write_text(
+        (output_dir / "stage6_chosen_idea.json").write_text(
             json.dumps(chosen, ensure_ascii=False, indent=2), encoding="utf-8"
         )
-
         ctx.emit(
-            stage=3,
+            stage=6,
             type_="exported",
             md_path=str(md_path),
             charts_path=str(chart_path),
@@ -385,10 +535,16 @@ def list_history() -> List[Dict[str, Any]]:
         stages_done = []
         if (d / "stage1_patents.json").exists():
             stages_done.append(1)
-        if (d / "stage2_ideas.json").exists():
+        if (d / "stage2_papers.json").exists():
             stages_done.append(2)
-        if (d / "patent_draft.md").exists():
+        if (d / "stage3_web.json").exists():
             stages_done.append(3)
+        if (d / "stage4_landscape.json").exists():
+            stages_done.append(4)
+        if (d / "stage5_ideas.json").exists() or (d / "stage2_ideas.json").exists():
+            stages_done.append(5)
+        if (d / "patent_draft.md").exists():
+            stages_done.append(6)
         direction = ""
         try:
             if (d / "stage1_patents.json").exists():

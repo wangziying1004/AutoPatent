@@ -1,0 +1,1231 @@
+{
+  "idea": {
+    "Name": "causal_chain_decomposition_rewriting",
+    "Title": "一种基于因果链线性分解与嵌套提示的RAG查询改写方法",
+    "TRIZContradiction": "技术矛盾：改善可靠性(27)→提高因果推理检索准确性；恶化系统复杂性(36)→避免引入复杂图结构",
+    "TRIZPrinciples": [
+      "1-分割",
+      "7-嵌套"
+    ],
+    "TechnicalProblem": "现有RAG查询改写方法无法显式建模多跳因果逻辑链，导致检索结果碎片化，且依赖预定义图结构或高成本大模型微调，难以兼顾准确性、灵活性与低资源部署。",
+    "TechnicalSolution": "本方法包括：1）因果链检测与分解：利用轻量级大模型（如LLaMA-7B）对用户问题进行因果逻辑分析，识别因果节点（如事件A、B、C）及其依赖关系，输出线性因果序列。2）嵌套式结构化提示生成：将因果序列编码为嵌套提示，格式为`[最终果] <- [因: <查询B>] <- [因: <查询A>]`，其中每个节点查询由原始问题中的关键实体和关系改写得到。3）因果顺序检索：检索器解析嵌套提示，按照从因到果的顺序依次检索，并将结果沿因果链拼接。该方法无需预定义图结构，通过分割原理分解问题、嵌套原理编码顺序，实现低资源、高泛化的因果改写。",
+    "KeyFeatures": [
+      "【核心区别特征】利用大语言模型动态识别用户问题中的因果逻辑链，将其解析为线性因果序列（如因→果→最终果），并生成对应的嵌套式结构化提示作为改写后查询。",
+      "嵌套提示包含显式的因果方向标记（如“<-”符号）和层次化结构，引导检索器按因果顺序逐节点检索，自动形成连续性证据链。",
+      "因果链检测与分解模块采用轻量级大模型（参数量≤7B），无需大规模因果标注数据，通过少样本提示即可泛化到新领域。"
+    ],
+    "Embodiments": [
+      "实施例1：医疗诊断RAG系统。用户问题“长期吸烟导致肺气肿，进而引发肺动脉高压，最终导致右心衰竭吗？”系统通过轻量级大模型分解因果链：[右心衰竭] <- [肺动脉高压] <- [肺气肿] <- [长期吸烟]，生成嵌套提示“[右心衰竭] <- [肺动脉高压: 肺动脉高压病因] <- [肺气肿: 肺气肿与肺动脉高压关系] <- [长期吸烟: 吸烟导致肺气肿机制]”。检索器依次检索每个节点，返回完整证据链。",
+      "实施例2：法律案件推理RAG系统。用户问题“合同违约导致公司破产，破产后股东权益归零，是否合理？”系统分解为：[股东权益归零] <- [公司破产] <- [合同违约]，生成嵌套提示。检索器按因果顺序检索破产法、违约责任等条款，最终生成包含因果逻辑的法律意见。"
+    ],
+    "Patentability": 8,
+    "Feasibility": 7,
+    "Novelty": 9
+  },
+  "charts": [
+    {
+      "target_invention": {
+        "Name": "causal_chain_decomposition_rewriting",
+        "Title": "一种基于因果链线性分解与嵌套提示的RAG查询改写方法",
+        "TRIZContradiction": "技术矛盾：改善可靠性(27)→提高因果推理检索准确性；恶化系统复杂性(36)→避免引入复杂图结构",
+        "TRIZPrinciples": [
+          "1-分割",
+          "7-嵌套"
+        ],
+        "TechnicalProblem": "现有RAG查询改写方法无法显式建模多跳因果逻辑链，导致检索结果碎片化，且依赖预定义图结构或高成本大模型微调，难以兼顾准确性、灵活性与低资源部署。",
+        "TechnicalSolution": "本方法包括：1）因果链检测与分解：利用轻量级大模型（如LLaMA-7B）对用户问题进行因果逻辑分析，识别因果节点（如事件A、B、C）及其依赖关系，输出线性因果序列。2）嵌套式结构化提示生成：将因果序列编码为嵌套提示，格式为`[最终果] <- [因: <查询B>] <- [因: <查询A>]`，其中每个节点查询由原始问题中的关键实体和关系改写得到。3）因果顺序检索：检索器解析嵌套提示，按照从因到果的顺序依次检索，并将结果沿因果链拼接。该方法无需预定义图结构，通过分割原理分解问题、嵌套原理编码顺序，实现低资源、高泛化的因果改写。",
+        "KeyFeatures": [
+          "【核心区别特征】利用大语言模型动态识别用户问题中的因果逻辑链，将其解析为线性因果序列（如因→果→最终果），并生成对应的嵌套式结构化提示作为改写后查询。",
+          "嵌套提示包含显式的因果方向标记（如“<-”符号）和层次化结构，引导检索器按因果顺序逐节点检索，自动形成连续性证据链。",
+          "因果链检测与分解模块采用轻量级大模型（参数量≤7B），无需大规模因果标注数据，通过少样本提示即可泛化到新领域。"
+        ],
+        "Embodiments": [
+          "实施例1：医疗诊断RAG系统。用户问题“长期吸烟导致肺气肿，进而引发肺动脉高压，最终导致右心衰竭吗？”系统通过轻量级大模型分解因果链：[右心衰竭] <- [肺动脉高压] <- [肺气肿] <- [长期吸烟]，生成嵌套提示“[右心衰竭] <- [肺动脉高压: 肺动脉高压病因] <- [肺气肿: 肺气肿与肺动脉高压关系] <- [长期吸烟: 吸烟导致肺气肿机制]”。检索器依次检索每个节点，返回完整证据链。",
+          "实施例2：法律案件推理RAG系统。用户问题“合同违约导致公司破产，破产后股东权益归零，是否合理？”系统分解为：[股东权益归零] <- [公司破产] <- [合同违约]，生成嵌套提示。检索器按因果顺序检索破产法、违约责任等条款，最终生成包含因果逻辑的法律意见。"
+        ],
+        "Patentability": 8,
+        "Feasibility": 7,
+        "Novelty": 9
+      },
+      "prior_patent_pub_no": "CN120687579B",
+      "prior_patent_title": "基于查询图驱动的多轮推理问答方法及系统",
+      "prior_elements": [
+        {
+          "id": "E1",
+          "text": "一种查询图驱动的多轮推理问答方法",
+          "type": "preamble",
+          "keywords": [
+            "查询图驱动",
+            "多轮推理问答",
+            "方法"
+          ]
+        },
+        {
+          "id": "E2",
+          "text": "接收原始自然语言问题",
+          "type": "step",
+          "keywords": [
+            "接收",
+            "原始自然语言问题"
+          ]
+        },
+        {
+          "id": "E3",
+          "text": "利用多轮推理问答模型对所述原始自然语言问题进行处理，得到最终响应答案",
+          "type": "step",
+          "keywords": [
+            "多轮推理问答模型",
+            "处理",
+            "最终响应答案"
+          ]
+        },
+        {
+          "id": "E4",
+          "text": "所述多轮推理问答模型包括查询图构建模块",
+          "type": "structural",
+          "keywords": [
+            "多轮推理问答模型",
+            "查询图构建模块"
+          ]
+        },
+        {
+          "id": "E5",
+          "text": "查询图构建模块用于解析原始自然语言问题并构建查询图",
+          "type": "functional",
+          "keywords": [
+            "查询图构建模块",
+            "解析",
+            "构建查询图"
+          ]
+        },
+        {
+          "id": "E6",
+          "text": "所述多轮推理问答模型包括增强检索控制模块",
+          "type": "structural",
+          "keywords": [
+            "多轮推理问答模型",
+            "增强检索控制模块"
+          ]
+        },
+        {
+          "id": "E7",
+          "text": "增强检索控制模块用于评估查询图中的每轮子查询需要检索外部知识的静态概率，再结合语言模型输出的信息熵估计值，以确定是否引入外部知识",
+          "type": "functional",
+          "keywords": [
+            "增强检索控制模块",
+            "评估",
+            "静态概率",
+            "信息熵估计值",
+            "确定是否引入外部知识"
+          ]
+        },
+        {
+          "id": "E8",
+          "text": "确定是否引入外部知识的过程为：利用静态知识分类模型评估每轮子查询需要检索外部知识的静态概率",
+          "type": "step",
+          "keywords": [
+            "静态知识分类模型",
+            "评估",
+            "静态概率"
+          ]
+        },
+        {
+          "id": "E9",
+          "text": "确定是否引入外部知识的过程为：利用语言模型自身输出在限定回答条件下的概率分布，得到信息熵估计值",
+          "type": "step",
+          "keywords": [
+            "语言模型",
+            "概率分布",
+            "信息熵估计值"
+          ]
+        },
+        {
+          "id": "E10",
+          "text": "确定是否引入外部知识的过程为：将所述静态概率及信息熵估计值两者进行加权计算，生成是否检索外部知识的决策概率",
+          "type": "step",
+          "keywords": [
+            "加权计算",
+            "决策概率"
+          ]
+        },
+        {
+          "id": "E11",
+          "text": "确定是否引入外部知识的过程为：将决策概率与预设阈值进行比较，确定是否引入外部知识",
+          "type": "step",
+          "keywords": [
+            "比较",
+            "预设阈值",
+            "确定是否引入外部知识"
+          ]
+        },
+        {
+          "id": "E12",
+          "text": "所述多轮推理问答模型包括子答案生成模块",
+          "type": "structural",
+          "keywords": [
+            "多轮推理问答模型",
+            "子答案生成模块"
+          ]
+        },
+        {
+          "id": "E13",
+          "text": "子答案生成模块用于基于内部知识或融合外部知识进行推理，生成各个子查询所对应的子答案并记录推理路径",
+          "type": "functional",
+          "keywords": [
+            "子答案生成模块",
+            "推理",
+            "子答案",
+            "推理路径"
+          ]
+        },
+        {
+          "id": "E14",
+          "text": "所述多轮推理问答模型包括答案记忆模块",
+          "type": "structural",
+          "keywords": [
+            "多轮推理问答模型",
+            "答案记忆模块"
+          ]
+        },
+        {
+          "id": "E15",
+          "text": "答案记忆模块用于结构化存储每轮子查询的相应子答案及其推理路径",
+          "type": "functional",
+          "keywords": [
+            "答案记忆模块",
+            "结构化存储",
+            "子答案",
+            "推理路径"
+          ]
+        },
+        {
+          "id": "E16",
+          "text": "所述多轮推理问答模型包括新查询生成模块",
+          "type": "structural",
+          "keywords": [
+            "多轮推理问答模型",
+            "新查询生成模块"
+          ]
+        },
+        {
+          "id": "E17",
+          "text": "新查询生成模块用于动态评估已有子答案的推理路径的语义覆盖性、逻辑一致性及信息闭环性，判断是否需补充子查询",
+          "type": "functional",
+          "keywords": [
+            "新查询生成模块",
+            "动态评估",
+            "语义覆盖性",
+            "逻辑一致性",
+            "信息闭环性",
+            "补充子查询"
+          ]
+        },
+        {
+          "id": "E18",
+          "text": "所述多轮推理问答模型包括答案合成模块",
+          "type": "structural",
+          "keywords": [
+            "多轮推理问答模型",
+            "答案合成模块"
+          ]
+        },
+        {
+          "id": "E19",
+          "text": "答案合成模块用于读取结构化存储的所有子答案与推理路径，按照查询图的顺序进行结构化综合推理，生成最终响应答案",
+          "type": "functional",
+          "keywords": [
+            "答案合成模块",
+            "读取",
+            "结构化综合推理",
+            "最终响应答案"
+          ]
+        }
+      ],
+      "invention_features": [
+        {
+          "id": "F1",
+          "text": "一种基于因果链线性分解与嵌套提示的RAG查询改写方法",
+          "type": "preamble",
+          "keywords": [
+            "因果链线性分解",
+            "嵌套提示",
+            "RAG查询改写"
+          ]
+        },
+        {
+          "id": "F2",
+          "text": "利用大语言模型动态识别用户问题中的因果逻辑链，将其解析为线性因果序列",
+          "type": "step",
+          "keywords": [
+            "大语言模型",
+            "因果逻辑链",
+            "线性因果序列"
+          ]
+        },
+        {
+          "id": "F3",
+          "text": "因果链检测与分解模块采用轻量级大模型，参数量≤7B",
+          "type": "limitation",
+          "keywords": [
+            "轻量级大模型",
+            "参数量≤7B"
+          ]
+        },
+        {
+          "id": "F4",
+          "text": "通过少样本提示即可泛化到新领域，无需大规模因果标注数据",
+          "type": "functional",
+          "keywords": [
+            "少样本提示",
+            "泛化",
+            "无需大规模标注数据"
+          ]
+        },
+        {
+          "id": "F5",
+          "text": "将因果序列编码为嵌套式结构化提示，格式为[最终果] <- [因: <查询B>] <- [因: <查询A>]",
+          "type": "structural",
+          "keywords": [
+            "嵌套式结构化提示",
+            "因果方向标记",
+            "层次化结构"
+          ]
+        },
+        {
+          "id": "F6",
+          "text": "嵌套提示包含显式的因果方向标记符号“<-”",
+          "type": "structural",
+          "keywords": [
+            "因果方向标记",
+            "<-"
+          ]
+        },
+        {
+          "id": "F7",
+          "text": "每个节点查询由原始问题中的关键实体和关系改写得到",
+          "type": "step",
+          "keywords": [
+            "节点查询",
+            "关键实体",
+            "关系改写"
+          ]
+        },
+        {
+          "id": "F8",
+          "text": "检索器解析嵌套提示，按照从因到果的顺序依次检索",
+          "type": "step",
+          "keywords": [
+            "检索器",
+            "从因到果",
+            "顺序检索"
+          ]
+        },
+        {
+          "id": "F9",
+          "text": "将检索结果沿因果链拼接，形成连续性证据链",
+          "type": "functional",
+          "keywords": [
+            "因果链拼接",
+            "连续性证据链"
+          ]
+        },
+        {
+          "id": "F10",
+          "text": "无需预定义图结构，通过分割原理分解问题、嵌套原理编码顺序",
+          "type": "functional",
+          "keywords": [
+            "无需预定义图结构",
+            "分割原理",
+            "嵌套原理"
+          ]
+        }
+      ],
+      "matches": [
+        {
+          "prior_element_id": "E1",
+          "matched_invention_features": [
+            "F1"
+          ],
+          "match_type": "broader",
+          "reasoning": "本发明是RAG查询改写方法，非多轮推理问答方法"
+        },
+        {
+          "prior_element_id": "E2",
+          "matched_invention_features": [
+            "F2"
+          ],
+          "match_type": "equivalent",
+          "reasoning": "接收问题并解析，手段类似但目的不同"
+        },
+        {
+          "prior_element_id": "E3",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无多轮推理问答模型及最终答案生成"
+        },
+        {
+          "prior_element_id": "E4",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无查询图构建模块"
+        },
+        {
+          "prior_element_id": "E5",
+          "matched_invention_features": [
+            "F2"
+          ],
+          "match_type": "equivalent",
+          "reasoning": "解析问题并构建结构，但本发明是因果序列非查询图"
+        },
+        {
+          "prior_element_id": "E6",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无增强检索控制模块"
+        },
+        {
+          "prior_element_id": "E7",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无静态概率与信息熵评估"
+        },
+        {
+          "prior_element_id": "E8",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无静态知识分类模型"
+        },
+        {
+          "prior_element_id": "E9",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无信息熵估计值计算"
+        },
+        {
+          "prior_element_id": "E10",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无加权计算决策概率"
+        },
+        {
+          "prior_element_id": "E11",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无阈值比较步骤"
+        },
+        {
+          "prior_element_id": "E12",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无子答案生成模块"
+        },
+        {
+          "prior_element_id": "E13",
+          "matched_invention_features": [
+            "F9"
+          ],
+          "match_type": "equivalent",
+          "reasoning": "均生成中间结果并记录路径，但结构不同"
+        },
+        {
+          "prior_element_id": "E14",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无答案记忆模块"
+        },
+        {
+          "prior_element_id": "E15",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无结构化存储子答案"
+        },
+        {
+          "prior_element_id": "E16",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无新查询生成模块"
+        },
+        {
+          "prior_element_id": "E17",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无动态评估补充子查询"
+        },
+        {
+          "prior_element_id": "E18",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无答案合成模块"
+        },
+        {
+          "prior_element_id": "E19",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无结构化综合推理生成最终答案"
+        }
+      ],
+      "overall_verdict": "novel",
+      "risk_score": 0.15,
+      "key_distinctions": [
+        "本发明采用因果链线性分解与嵌套提示，而非查询图驱动",
+        "本发明无多轮推理问答模型中的多个模块（增强检索控制、子答案生成、答案记忆、新查询生成、答案合成）",
+        "本发明核心是查询改写，而非多轮推理问答的完整流程"
+      ],
+      "suggested_modifications": [
+        "无需修改，本发明与现有专利技术路线完全不同"
+      ]
+    },
+    {
+      "target_invention": {
+        "Name": "causal_chain_decomposition_rewriting",
+        "Title": "一种基于因果链线性分解与嵌套提示的RAG查询改写方法",
+        "TRIZContradiction": "技术矛盾：改善可靠性(27)→提高因果推理检索准确性；恶化系统复杂性(36)→避免引入复杂图结构",
+        "TRIZPrinciples": [
+          "1-分割",
+          "7-嵌套"
+        ],
+        "TechnicalProblem": "现有RAG查询改写方法无法显式建模多跳因果逻辑链，导致检索结果碎片化，且依赖预定义图结构或高成本大模型微调，难以兼顾准确性、灵活性与低资源部署。",
+        "TechnicalSolution": "本方法包括：1）因果链检测与分解：利用轻量级大模型（如LLaMA-7B）对用户问题进行因果逻辑分析，识别因果节点（如事件A、B、C）及其依赖关系，输出线性因果序列。2）嵌套式结构化提示生成：将因果序列编码为嵌套提示，格式为`[最终果] <- [因: <查询B>] <- [因: <查询A>]`，其中每个节点查询由原始问题中的关键实体和关系改写得到。3）因果顺序检索：检索器解析嵌套提示，按照从因到果的顺序依次检索，并将结果沿因果链拼接。该方法无需预定义图结构，通过分割原理分解问题、嵌套原理编码顺序，实现低资源、高泛化的因果改写。",
+        "KeyFeatures": [
+          "【核心区别特征】利用大语言模型动态识别用户问题中的因果逻辑链，将其解析为线性因果序列（如因→果→最终果），并生成对应的嵌套式结构化提示作为改写后查询。",
+          "嵌套提示包含显式的因果方向标记（如“<-”符号）和层次化结构，引导检索器按因果顺序逐节点检索，自动形成连续性证据链。",
+          "因果链检测与分解模块采用轻量级大模型（参数量≤7B），无需大规模因果标注数据，通过少样本提示即可泛化到新领域。"
+        ],
+        "Embodiments": [
+          "实施例1：医疗诊断RAG系统。用户问题“长期吸烟导致肺气肿，进而引发肺动脉高压，最终导致右心衰竭吗？”系统通过轻量级大模型分解因果链：[右心衰竭] <- [肺动脉高压] <- [肺气肿] <- [长期吸烟]，生成嵌套提示“[右心衰竭] <- [肺动脉高压: 肺动脉高压病因] <- [肺气肿: 肺气肿与肺动脉高压关系] <- [长期吸烟: 吸烟导致肺气肿机制]”。检索器依次检索每个节点，返回完整证据链。",
+          "实施例2：法律案件推理RAG系统。用户问题“合同违约导致公司破产，破产后股东权益归零，是否合理？”系统分解为：[股东权益归零] <- [公司破产] <- [合同违约]，生成嵌套提示。检索器按因果顺序检索破产法、违约责任等条款，最终生成包含因果逻辑的法律意见。"
+        ],
+        "Patentability": 8,
+        "Feasibility": 7,
+        "Novelty": 9
+      },
+      "prior_patent_pub_no": "CN117648429B",
+      "prior_patent_title": "基于多模态自适应检索式增强大模型的问答方法及系统",
+      "prior_elements": [
+        {
+          "id": "E1",
+          "text": "一种基于多模态自适应检索式增强大模型的问答方法",
+          "type": "preamble",
+          "keywords": [
+            "多模态自适应检索式增强大模型",
+            "问答方法"
+          ]
+        },
+        {
+          "id": "E2",
+          "text": "接收待回答的问题",
+          "type": "step",
+          "keywords": [
+            "接收",
+            "问题"
+          ]
+        },
+        {
+          "id": "E3",
+          "text": "基于多模态自适应检索式增强大模型及多模态知识库，生成所述问题的预测答案",
+          "type": "step",
+          "keywords": [
+            "多模态自适应检索式增强大模型",
+            "多模态知识库",
+            "生成",
+            "预测答案"
+          ]
+        },
+        {
+          "id": "E4",
+          "text": "多模态自适应检索式增强大模型包括检索器、检索排序器和生成器",
+          "type": "structural",
+          "keywords": [
+            "检索器",
+            "检索排序器",
+            "生成器"
+          ]
+        },
+        {
+          "id": "E5",
+          "text": "利用检索器提取问题及多模态知识库中的每个知识对应的特征，并映射到统一的多模态语义空间中",
+          "type": "step",
+          "keywords": [
+            "检索器",
+            "提取特征",
+            "映射",
+            "统一多模态语义空间"
+          ]
+        },
+        {
+          "id": "E6",
+          "text": "计算多模态知识库中的每个知识和问题的相似度",
+          "type": "step",
+          "keywords": [
+            "计算",
+            "相似度"
+          ]
+        },
+        {
+          "id": "E7",
+          "text": "选取相似度排名前K名的知识作为TOP-K知识；其中，K为大于或等于2的正整数",
+          "type": "step",
+          "keywords": [
+            "选取",
+            "TOP-K知识",
+            "K≥2"
+          ]
+        },
+        {
+          "id": "E8",
+          "text": "根据问题及知识标签，利用检索排序器从检索器检索的TOP-K知识中判定出与问题相关的知识，得到检索的相关知识",
+          "type": "step",
+          "keywords": [
+            "检索排序器",
+            "判定",
+            "相关知识"
+          ]
+        },
+        {
+          "id": "E9",
+          "text": "根据问题和检索排序器检索的相关知识，利用生成器生成预测答案",
+          "type": "step",
+          "keywords": [
+            "生成器",
+            "生成",
+            "预测答案"
+          ]
+        },
+        {
+          "id": "E10",
+          "text": "所述检索器包括视觉编码器、Q-Former结构及多模态自适应融合模块",
+          "type": "structural",
+          "keywords": [
+            "视觉编码器",
+            "Q-Former结构",
+            "多模态自适应融合模块"
+          ]
+        },
+        {
+          "id": "E11",
+          "text": "所述视觉编码器用于提取多模态知识库中图像的图像特征",
+          "type": "functional",
+          "keywords": [
+            "视觉编码器",
+            "提取",
+            "图像特征"
+          ]
+        },
+        {
+          "id": "E12",
+          "text": "所述Q-Former结构用于提取多模态知识库中图像的文本特征，并将其与图像特征对齐后再传送至多模态自适应融合模块，以进行特征融合，得到多模态融合特征",
+          "type": "functional",
+          "keywords": [
+            "Q-Former结构",
+            "提取文本特征",
+            "对齐",
+            "特征融合",
+            "多模态融合特征"
+          ]
+        },
+        {
+          "id": "E13",
+          "text": "所述Q-Former结构还用于提取问题及多模态知识库中文本的文本特征",
+          "type": "functional",
+          "keywords": [
+            "Q-Former结构",
+            "提取",
+            "文本特征"
+          ]
+        },
+        {
+          "id": "E14",
+          "text": "采用图像文本生成损失函数和图像文本匹配损失函数预训练多模态自适应融合模块",
+          "type": "step",
+          "keywords": [
+            "图像文本生成损失函数",
+            "图像文本匹配损失函数",
+            "预训练",
+            "多模态自适应融合模块"
+          ]
+        },
+        {
+          "id": "E15",
+          "text": "给定训练集，其中，图像文本匹配损失函数为：L_ITM = -1/N * Σ_i [y_i * log(softmax(Q(I_i)·T(t_i)/τ)) + (1-y_i) * log(1 - softmax(Q(I_i)·T(t_i)/τ))]；其中y_i为标签，N为样本的总数，Q(I_i)为Q-Former对图像的编码，T(t_i)为Q-Former对文本的编码，softmax是softmax函数，τ表示融合模块参数",
+          "type": "limitation",
+          "keywords": [
+            "图像文本匹配损失函数",
+            "公式",
+            "标签",
+            "样本总数",
+            "Q-Former编码",
+            "softmax",
+            "融合模块参数"
+          ]
+        },
+        {
+          "id": "E16",
+          "text": "图像文本生成损失函数为：L_ITG = -1/L * Σ_{l=1}^L log P(w_l | w_{<l}, I, T)；其中，P表示Q-Former的生成器，w_l表示第l个词，L为文本长度",
+          "type": "limitation",
+          "keywords": [
+            "图像文本生成损失函数",
+            "公式",
+            "Q-Former生成器",
+            "词",
+            "文本长度"
+          ]
+        },
+        {
+          "id": "E17",
+          "text": "训练检索器的目标函数为：L_retrieval = L_ITM + L_ITG + L_contrastive(I, T, B)；其中L_contrastive是主干网络编码器，B表示对应的一个批次的知识库；I为图像，T为文本，I,T为图文；Q为问题",
+          "type": "limitation",
+          "keywords": [
+            "训练检索器",
+            "目标函数",
+            "公式",
+            "主干网络编码器",
+            "批次知识库",
+            "图像",
+            "文本",
+            "图文",
+            "问题"
+          ]
+        }
+      ],
+      "invention_features": [
+        {
+          "id": "F1",
+          "text": "一种基于因果链线性分解与嵌套提示的RAG查询改写方法",
+          "type": "preamble",
+          "keywords": [
+            "因果链线性分解",
+            "嵌套提示",
+            "RAG查询改写"
+          ]
+        },
+        {
+          "id": "F2",
+          "text": "利用大语言模型动态识别用户问题中的因果逻辑链，将其解析为线性因果序列",
+          "type": "step",
+          "keywords": [
+            "大语言模型",
+            "因果逻辑链",
+            "线性因果序列"
+          ]
+        },
+        {
+          "id": "F3",
+          "text": "因果链检测与分解模块采用轻量级大模型，参数量≤7B",
+          "type": "limitation",
+          "keywords": [
+            "轻量级大模型",
+            "参数量≤7B"
+          ]
+        },
+        {
+          "id": "F4",
+          "text": "通过少样本提示即可泛化到新领域，无需大规模因果标注数据",
+          "type": "functional",
+          "keywords": [
+            "少样本提示",
+            "泛化",
+            "无需大规模标注数据"
+          ]
+        },
+        {
+          "id": "F5",
+          "text": "将因果序列编码为嵌套式结构化提示，格式为[最终果] <- [因: <查询B>] <- [因: <查询A>]",
+          "type": "structural",
+          "keywords": [
+            "嵌套式结构化提示",
+            "因果方向标记",
+            "层次化结构"
+          ]
+        },
+        {
+          "id": "F6",
+          "text": "嵌套提示包含显式的因果方向标记符号“<-”",
+          "type": "structural",
+          "keywords": [
+            "因果方向标记",
+            "<-"
+          ]
+        },
+        {
+          "id": "F7",
+          "text": "每个节点查询由原始问题中的关键实体和关系改写得到",
+          "type": "step",
+          "keywords": [
+            "节点查询",
+            "关键实体",
+            "关系改写"
+          ]
+        },
+        {
+          "id": "F8",
+          "text": "检索器解析嵌套提示，按照从因到果的顺序依次检索",
+          "type": "step",
+          "keywords": [
+            "检索器",
+            "从因到果",
+            "顺序检索"
+          ]
+        },
+        {
+          "id": "F9",
+          "text": "将检索结果沿因果链拼接，形成连续性证据链",
+          "type": "functional",
+          "keywords": [
+            "因果链拼接",
+            "连续性证据链"
+          ]
+        },
+        {
+          "id": "F10",
+          "text": "无需预定义图结构，通过分割原理分解问题、嵌套原理编码顺序",
+          "type": "functional",
+          "keywords": [
+            "无需预定义图结构",
+            "分割原理",
+            "嵌套原理"
+          ]
+        }
+      ],
+      "matches": [
+        {
+          "prior_element_id": "E1",
+          "matched_invention_features": [
+            "F1"
+          ],
+          "match_type": "broader",
+          "reasoning": "本发明是RAG查询改写方法，现有是问答方法，主题不同但均涉及检索增强。"
+        },
+        {
+          "prior_element_id": "E2",
+          "matched_invention_features": [
+            "F2"
+          ],
+          "match_type": "equivalent",
+          "reasoning": "本发明接收问题并解析因果链，功能等同接收待回答的问题。"
+        },
+        {
+          "prior_element_id": "E3",
+          "matched_invention_features": [
+            "F8",
+            "F9"
+          ],
+          "match_type": "broader",
+          "reasoning": "本发明通过因果链检索生成证据，现有通过多模态知识库生成答案，手段不同。"
+        },
+        {
+          "prior_element_id": "E4",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明未提及检索器、检索排序器和生成器的三组件结构。"
+        },
+        {
+          "prior_element_id": "E5",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无多模态特征提取和统一语义空间映射。"
+        },
+        {
+          "prior_element_id": "E6",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无相似度计算步骤。"
+        },
+        {
+          "prior_element_id": "E7",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无TOP-K知识选取步骤。"
+        },
+        {
+          "prior_element_id": "E8",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无检索排序器判定相关知识步骤。"
+        },
+        {
+          "prior_element_id": "E9",
+          "matched_invention_features": [
+            "F9"
+          ],
+          "match_type": "broader",
+          "reasoning": "本发明生成证据链而非预测答案，功能类似但输出形式不同。"
+        },
+        {
+          "prior_element_id": "E10",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无视觉编码器、Q-Former或多模态融合模块。"
+        },
+        {
+          "prior_element_id": "E11",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明不处理图像特征。"
+        },
+        {
+          "prior_element_id": "E12",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无Q-Former结构及多模态特征融合。"
+        },
+        {
+          "prior_element_id": "E13",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无文本特征提取的Q-Former结构。"
+        },
+        {
+          "prior_element_id": "E14",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无图像文本损失函数预训练步骤。"
+        },
+        {
+          "prior_element_id": "E15",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无图像文本匹配损失函数公式。"
+        },
+        {
+          "prior_element_id": "E16",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无图像文本生成损失函数公式。"
+        },
+        {
+          "prior_element_id": "E17",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无检索器目标函数训练公式。"
+        }
+      ],
+      "overall_verdict": "novel",
+      "risk_score": 0.15,
+      "key_distinctions": [
+        "本发明专注于因果链线性分解与嵌套提示的查询改写，不涉及多模态特征提取和融合",
+        "本发明无检索器、检索排序器、生成器的三组件结构",
+        "本发明无视觉编码器、Q-Former结构及多模态自适应融合模块",
+        "本发明无图像文本损失函数及目标函数训练公式",
+        "本发明无TOP-K知识选取和相似度计算步骤"
+      ],
+      "suggested_modifications": [
+        "无需修改，本发明与现有专利技术路径完全不同，侵权风险低"
+      ]
+    },
+    {
+      "target_invention": {
+        "Name": "causal_chain_decomposition_rewriting",
+        "Title": "一种基于因果链线性分解与嵌套提示的RAG查询改写方法",
+        "TRIZContradiction": "技术矛盾：改善可靠性(27)→提高因果推理检索准确性；恶化系统复杂性(36)→避免引入复杂图结构",
+        "TRIZPrinciples": [
+          "1-分割",
+          "7-嵌套"
+        ],
+        "TechnicalProblem": "现有RAG查询改写方法无法显式建模多跳因果逻辑链，导致检索结果碎片化，且依赖预定义图结构或高成本大模型微调，难以兼顾准确性、灵活性与低资源部署。",
+        "TechnicalSolution": "本方法包括：1）因果链检测与分解：利用轻量级大模型（如LLaMA-7B）对用户问题进行因果逻辑分析，识别因果节点（如事件A、B、C）及其依赖关系，输出线性因果序列。2）嵌套式结构化提示生成：将因果序列编码为嵌套提示，格式为`[最终果] <- [因: <查询B>] <- [因: <查询A>]`，其中每个节点查询由原始问题中的关键实体和关系改写得到。3）因果顺序检索：检索器解析嵌套提示，按照从因到果的顺序依次检索，并将结果沿因果链拼接。该方法无需预定义图结构，通过分割原理分解问题、嵌套原理编码顺序，实现低资源、高泛化的因果改写。",
+        "KeyFeatures": [
+          "【核心区别特征】利用大语言模型动态识别用户问题中的因果逻辑链，将其解析为线性因果序列（如因→果→最终果），并生成对应的嵌套式结构化提示作为改写后查询。",
+          "嵌套提示包含显式的因果方向标记（如“<-”符号）和层次化结构，引导检索器按因果顺序逐节点检索，自动形成连续性证据链。",
+          "因果链检测与分解模块采用轻量级大模型（参数量≤7B），无需大规模因果标注数据，通过少样本提示即可泛化到新领域。"
+        ],
+        "Embodiments": [
+          "实施例1：医疗诊断RAG系统。用户问题“长期吸烟导致肺气肿，进而引发肺动脉高压，最终导致右心衰竭吗？”系统通过轻量级大模型分解因果链：[右心衰竭] <- [肺动脉高压] <- [肺气肿] <- [长期吸烟]，生成嵌套提示“[右心衰竭] <- [肺动脉高压: 肺动脉高压病因] <- [肺气肿: 肺气肿与肺动脉高压关系] <- [长期吸烟: 吸烟导致肺气肿机制]”。检索器依次检索每个节点，返回完整证据链。",
+          "实施例2：法律案件推理RAG系统。用户问题“合同违约导致公司破产，破产后股东权益归零，是否合理？”系统分解为：[股东权益归零] <- [公司破产] <- [合同违约]，生成嵌套提示。检索器按因果顺序检索破产法、违约责任等条款，最终生成包含因果逻辑的法律意见。"
+        ],
+        "Patentability": 8,
+        "Feasibility": 7,
+        "Novelty": 9
+      },
+      "prior_patent_pub_no": "CN116541504B",
+      "prior_patent_title": "对话生成方法、装置、介质及计算设备",
+      "prior_elements": [
+        {
+          "id": "E1",
+          "text": "一种对话生成方法",
+          "type": "preamble",
+          "keywords": [
+            "对话生成方法"
+          ]
+        },
+        {
+          "id": "E2",
+          "text": "获取对话请求",
+          "type": "step",
+          "keywords": [
+            "获取",
+            "对话请求"
+          ]
+        },
+        {
+          "id": "E3",
+          "text": "所述对话请求包括目标用户的历史对话记录和多个预设特征数据",
+          "type": "limitation",
+          "keywords": [
+            "对话请求",
+            "历史对话记录",
+            "预设特征数据"
+          ]
+        },
+        {
+          "id": "E4",
+          "text": "基于多个预设回复模式，分别获取每个所述预设回复模式下的多个候选回复文本",
+          "type": "step",
+          "keywords": [
+            "预设回复模式",
+            "获取",
+            "候选回复文本"
+          ]
+        },
+        {
+          "id": "E5",
+          "text": "基于所述历史对话记录中最后一次开始对话至待回复信息之间的对话记录，确定对话场景",
+          "type": "step",
+          "keywords": [
+            "历史对话记录",
+            "最后一次开始对话",
+            "待回复信息",
+            "确定",
+            "对话场景"
+          ]
+        },
+        {
+          "id": "E6",
+          "text": "基于所述对话场景从所述多个预设特征数据中获取至少一个预设特征数据，构建符合所述对话场景的目标用户画像",
+          "type": "step",
+          "keywords": [
+            "对话场景",
+            "预设特征数据",
+            "获取",
+            "构建",
+            "目标用户画像"
+          ]
+        },
+        {
+          "id": "E7",
+          "text": "确定各个所述候选回复文本与所述目标用户画像的匹配度",
+          "type": "step",
+          "keywords": [
+            "候选回复文本",
+            "目标用户画像",
+            "确定",
+            "匹配度"
+          ]
+        },
+        {
+          "id": "E8",
+          "text": "对各个所述预设回复模式下的目标回复文本进行置信度排序",
+          "type": "step",
+          "keywords": [
+            "预设回复模式",
+            "目标回复文本",
+            "置信度排序"
+          ]
+        },
+        {
+          "id": "E9",
+          "text": "每个所述预设回复模式下的目标回复文本，为该预设回复模式下的多个候选回复文本中与所述目标用户画像匹配度最高的候选回复文本",
+          "type": "limitation",
+          "keywords": [
+            "预设回复模式",
+            "目标回复文本",
+            "候选回复文本",
+            "匹配度最高"
+          ]
+        },
+        {
+          "id": "E10",
+          "text": "基于所述对话场景、所述目标用户画像，以及置信度最高的目标回复文本，生成个性化回复文本",
+          "type": "step",
+          "keywords": [
+            "对话场景",
+            "目标用户画像",
+            "置信度最高",
+            "目标回复文本",
+            "生成",
+            "个性化回复文本"
+          ]
+        }
+      ],
+      "invention_features": [
+        {
+          "id": "F1",
+          "text": "一种基于因果链线性分解与嵌套提示的RAG查询改写方法",
+          "type": "preamble",
+          "keywords": [
+            "因果链线性分解",
+            "嵌套提示",
+            "RAG查询改写"
+          ]
+        },
+        {
+          "id": "F2",
+          "text": "利用大语言模型动态识别用户问题中的因果逻辑链，将其解析为线性因果序列",
+          "type": "step",
+          "keywords": [
+            "大语言模型",
+            "因果逻辑链",
+            "线性因果序列"
+          ]
+        },
+        {
+          "id": "F3",
+          "text": "因果链检测与分解模块采用轻量级大模型，参数量≤7B",
+          "type": "limitation",
+          "keywords": [
+            "轻量级大模型",
+            "参数量≤7B"
+          ]
+        },
+        {
+          "id": "F4",
+          "text": "通过少样本提示即可泛化到新领域，无需大规模因果标注数据",
+          "type": "functional",
+          "keywords": [
+            "少样本提示",
+            "泛化",
+            "无需大规模标注数据"
+          ]
+        },
+        {
+          "id": "F5",
+          "text": "将因果序列编码为嵌套式结构化提示，格式为[最终果] <- [因: <查询B>] <- [因: <查询A>]",
+          "type": "structural",
+          "keywords": [
+            "嵌套式结构化提示",
+            "因果方向标记",
+            "层次化结构"
+          ]
+        },
+        {
+          "id": "F6",
+          "text": "嵌套提示包含显式的因果方向标记符号“<-”",
+          "type": "structural",
+          "keywords": [
+            "因果方向标记",
+            "<-"
+          ]
+        },
+        {
+          "id": "F7",
+          "text": "每个节点查询由原始问题中的关键实体和关系改写得到",
+          "type": "step",
+          "keywords": [
+            "节点查询",
+            "关键实体",
+            "关系改写"
+          ]
+        },
+        {
+          "id": "F8",
+          "text": "检索器解析嵌套提示，按照从因到果的顺序依次检索",
+          "type": "step",
+          "keywords": [
+            "检索器",
+            "从因到果",
+            "顺序检索"
+          ]
+        },
+        {
+          "id": "F9",
+          "text": "将检索结果沿因果链拼接，形成连续性证据链",
+          "type": "functional",
+          "keywords": [
+            "因果链拼接",
+            "连续性证据链"
+          ]
+        },
+        {
+          "id": "F10",
+          "text": "无需预定义图结构，通过分割原理分解问题、嵌套原理编码顺序",
+          "type": "functional",
+          "keywords": [
+            "无需预定义图结构",
+            "分割原理",
+            "嵌套原理"
+          ]
+        }
+      ],
+      "matches": [
+        {
+          "prior_element_id": "E1",
+          "matched_invention_features": [
+            "F1"
+          ],
+          "match_type": "broader",
+          "reasoning": "本发明是RAG查询改写方法，非通用对话生成"
+        },
+        {
+          "prior_element_id": "E2",
+          "matched_invention_features": [
+            "F2"
+          ],
+          "match_type": "equivalent",
+          "reasoning": "获取用户问题相当于获取对话请求"
+        },
+        {
+          "prior_element_id": "E3",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无历史对话记录和预设特征数据"
+        },
+        {
+          "prior_element_id": "E4",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无预设回复模式和候选回复文本"
+        },
+        {
+          "prior_element_id": "E5",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无对话场景确定步骤"
+        },
+        {
+          "prior_element_id": "E6",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无用户画像构建步骤"
+        },
+        {
+          "prior_element_id": "E7",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无匹配度计算步骤"
+        },
+        {
+          "prior_element_id": "E8",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无置信度排序步骤"
+        },
+        {
+          "prior_element_id": "E9",
+          "matched_invention_features": [],
+          "match_type": "absent",
+          "reasoning": "本发明无目标回复文本概念"
+        },
+        {
+          "prior_element_id": "E10",
+          "matched_invention_features": [
+            "F8",
+            "F9"
+          ],
+          "match_type": "equivalent",
+          "reasoning": "因果链检索拼接类似个性化回复生成"
+        }
+      ],
+      "overall_verdict": "novel",
+      "risk_score": 0.15,
+      "key_distinctions": [
+        "本发明基于因果链分解和嵌套提示，而非预设回复模式和用户画像",
+        "本发明无历史对话记录、对话场景、匹配度计算等核心步骤",
+        "本发明聚焦RAG查询改写，现有专利聚焦对话生成"
+      ],
+      "suggested_modifications": [
+        "无需修改，本发明与现有专利技术路径完全不同"
+      ]
+    }
+  ],
+  "max_risk_score": 0.15,
+  "is_acceptable": true
+}

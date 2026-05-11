@@ -53,17 +53,17 @@ class PatentDrafter:
         prior_summary = self._summarize_prior_patents(prior_patents)
 
         self.ctx.check_cancel()
-        self.ctx.emit(stage=3, type_="claim_drafting_started")
+        self.ctx.emit(stage=6, type_="claim_drafting_started")
         print("[Stage3] 生成独立权利要求")
         independent_claim = self.claims_generator.generate_independent_claim(idea, charts)
-        self.ctx.emit(stage=3, type_="independent_claim_done", text=independent_claim)
+        self.ctx.emit(stage=6, type_="independent_claim_done", text=independent_claim)
 
         self.ctx.check_cancel()
         print("[Stage3] 生成从属权利要求")
         dependent_claims = self.claims_generator.generate_dependent_claims(
             independent_claim, idea, num_dependent=8
         )
-        self.ctx.emit(stage=3, type_="dependent_claims_done", text=dependent_claims)
+        self.ctx.emit(stage=6, type_="dependent_claims_done", text=dependent_claims)
 
         sections_to_draft = [
             ("technical_field", "技术领域", "section_technical_field",
@@ -83,21 +83,21 @@ class PatentDrafter:
         results = {}
         for key, label, prompt_key, kwargs in sections_to_draft:
             self.ctx.check_cancel()
-            self.ctx.emit(stage=3, type_="section_drafting_started", section=key, label=label)
+            self.ctx.emit(stage=6, type_="section_drafting_started", section=key, label=label)
             print(f"[Stage3] 撰写{label}")
             text = self._gen_section(prompt_key, **kwargs)
             results[key] = text
-            self.ctx.emit(stage=3, type_="section_drafted", section=key, label=label, text=text)
+            self.ctx.emit(stage=6, type_="section_drafted", section=key, label=label, text=text)
 
         self.ctx.check_cancel()
-        self.ctx.emit(stage=3, type_="section_drafting_started", section="abstract", label="说明书摘要")
+        self.ctx.emit(stage=6, type_="section_drafting_started", section="abstract", label="说明书摘要")
         print("[Stage3] 撰写说明书摘要")
         abstract_section = self._gen_section(
             "section_abstract",
             solution=idea.get("TechnicalSolution", ""),
             benefits=results["invention_content"][-800:],
         )
-        self.ctx.emit(stage=3, type_="section_drafted", section="abstract", label="说明书摘要", text=abstract_section)
+        self.ctx.emit(stage=6, type_="section_drafted", section="abstract", label="说明书摘要", text=abstract_section)
 
         return {
             "title": idea.get("Title", "未命名发明"),
