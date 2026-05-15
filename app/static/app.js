@@ -9,6 +9,8 @@ createApp({
       expand_layers: 0,
       paper_search_queries: 3,
       paper_search_per_query: 5,
+      paper_expand_layers: 0,
+      paper_expand_papers_per_layer: 5,
       web_search_queries: 2,
       web_search_per_query: 5,
       num_ideas: 1,
@@ -170,6 +172,7 @@ createApp({
           stage2.papers.push({
             arxiv_id: data.arxiv_id, title: data.title, abstract: data.abstract,
             pub_date: data.pub_date, score: data.score,
+            source: data.source, depth: data.depth, parent_id: data.parent_id,
           });
           stage2.papers.sort((a, b) => b.score - a.score);
         }
@@ -307,6 +310,7 @@ createApp({
             arxiv_id: p.arxiv_id, title: p.title,
             abstract: (p.abstract || "").slice(0, 200),
             pub_date: p.pub_date, score: p.select_score,
+            source: p.source, depth: p.depth, parent_id: p.parent_id,
           }));
           stage2.recallCount = stage2.papers.length;
         }

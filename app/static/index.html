@@ -28,6 +28,8 @@
             <label>引证展开层数 <input type="number" v-model.number="hp.expand_layers" min="0" max="3"></label>
             <label>学术检索词数 <input type="number" v-model.number="hp.paper_search_queries" min="1" max="6"></label>
             <label>每词论文召回 <input type="number" v-model.number="hp.paper_search_per_query" min="3" max="20"></label>
+            <label>论文展开层数 <input type="number" v-model.number="hp.paper_expand_layers" min="0" max="2"></label>
+            <label>每层论文展开 <input type="number" v-model.number="hp.paper_expand_papers_per_layer" min="1" max="10"></label>
             <label>网络检索词数 <input type="number" v-model.number="hp.web_search_queries" min="1" max="5"></label>
             <label>每词网页召回 <input type="number" v-model.number="hp.web_search_per_query" min="3" max="10"></label>
             <label>idea 数量 <input type="number" v-model.number="hp.num_ideas" min="1" max="5"></label>
@@ -107,13 +109,18 @@
             <ul class="queries-list"><li v-for="q in stage2.queries" :key="q">{{ q }}</li></ul>
           </div>
           <table v-if="stage2.papers.length" class="patents-table">
-            <thead><tr><th>arXiv ID</th><th>标题</th><th>发布日期</th><th>相关性</th></tr></thead>
+            <thead><tr><th>arXiv ID</th><th>标题</th><th>发布日期</th><th>相关性</th><th>来源</th></tr></thead>
             <tbody>
               <tr v-for="p in stage2.papers" :key="p.arxiv_id">
                 <td><a :href="'https://arxiv.org/abs/' + p.arxiv_id" target="_blank"><code>{{ p.arxiv_id }}</code></a></td>
                 <td class="title-cell" :title="p.abstract">{{ p.title }}</td>
                 <td>{{ p.pub_date }}</td>
                 <td><span class="score-badge" :class="p.score >= 0.5 ? 'score-hi' : 'score-lo'">{{ p.score.toFixed(2) }}</span></td>
+                <td>
+                  <small>{{ p.source || 'Arxiv' }} / depth {{ p.depth || 0 }}</small>
+                  <br v-if="p.parent_id">
+                  <small v-if="p.parent_id">from {{ p.parent_id }}</small>
+                </td>
               </tr>
             </tbody>
           </table>

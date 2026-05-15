@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 import time
@@ -171,22 +172,26 @@ class ArxivSource:
 
     def _fetch_method_text(self, arxiv_id: str) -> str:
         """Extract Method/Approach section text from ar5iv HTML. Returns '' on failure."""
-        url = f"{AR5IV_BASE}/{arxiv_id}"
         try:
-            resp = requests.get(url, timeout=30)
-            if resp.status_code != 200:
+            soup = self._fetch_ar5iv_soup(arxiv_id)
+            if soup is None:
                 return ""
-            if "ar5iv.labs.arxiv.org/html" not in resp.text:
-                return ""
-        except requests.RequestException:
-            return ""
-
-        try:
-            soup = BeautifulSoup(resp.text, "lxml")
             return self._extract_method_sections(soup)
         except Exception as e:
             warnings.warn(f"[ArxivSource] ar5iv parse error for {arxiv_id}: {e}")
             return ""
+
+    def _fetch_ar5iv_soup(self, arxiv_id: str) -> Optional[BeautifulSoup]:
+        url = f"{AR5IV_BASE}/{arxiv_id}"
+        try:
+            resp = requests.get(url, timeout=30)
+            if resp.status_code != 200:
+                return None
+            if "ar5iv.labs.arxiv.org/html" not in resp.text:
+                return None
+            return BeautifulSoup(resp.text, "lxml")
+        except requests.RequestException:
+            return None
 
     def _extract_method_sections(self, soup: BeautifulSoup) -> str:
         texts = []
@@ -208,3 +213,124 @@ class ArxivSource:
             if len(texts) >= 3:
                 break
         return "\n\n".join(texts)
+
+    # ---- citation expansion ----
+
+    def get_sections(self, arxiv_id: str) -> List[str]:
+        """Return top-level/second-level section headings from ar5iv HTML."""
+        cache_key = f"sections__{arxiv_id}"
+        cached = self._load_cache(cache_key)
+        if cached is not None:
+            return cached.get("sections", [])
+
+        soup = self._fetch_ar5iv_soup(arxiv_id)
+        if soup is None:
+            return []
+
+        sections: List[str] = []
+        seen = set()
+        for heading in soup.find_all(["h2", "h3"]):
+            text = heading.get_text(" ", strip=True)
+            text = re.sub(r"\s+", " ", text)
+            text = re.sub(r"^\d+(\.\d+)*\s*", "", text).strip()
+            if not text or text.lower() in seen:
+                continue
+            seen.add(text.lower())
+            sections.append(text)
+        self._save_cache(cache_key, {"sections": sections})
+        return sections
+
+    def get_citations(
+        self,
+        arxiv_id: str,
+        sections: Optional[List[str]] = None,
+        max_ids: int = 10,
+    ) -> List[str]:
+        """Extract referenced arxiv IDs, preferably from selected sections.
+
+        arxiv does not expose a cited-by API. This method expands along the
+        paper's reference links by resolving ar5iv citation anchors to
+        bibliography entries that contain arxiv links or IDs.
+        """
+        sections = sections or []
+        sections_key = hashlib.sha1("|".join(sections).encode("utf-8")).hexdigest()[:12]
+        cache_key = f"citations__{arxiv_id}__{sections_key}__{max_ids}"
+        cached = self._load_cache(cache_key)
+        if cached is not None:
+            return cached.get("arxiv_ids", [])
+
+        soup = self._fetch_ar5iv_soup(arxiv_id)
+        if soup is None:
+            return []
+
+        ids: List[str] = []
+        if sections:
+            for section_node in self._find_section_nodes(soup, sections):
+                ids.extend(self._extract_arxiv_ids_from_section(soup, section_node))
+                if len(self._dedup_ids(ids, arxiv_id)) >= max_ids:
+                    break
+
+        # Fallback: if selected sections do not expose resolvable references,
+        # scan the bibliography / whole page for arxiv IDs.
+        if not ids:
+            ids = self._extract_arxiv_ids_from_element(soup)
+
+        result = self._dedup_ids(ids, arxiv_id)[:max_ids]
+        self._save_cache(cache_key, {"arxiv_ids": result, "sections": sections})
+        return result
+
+    def _find_section_nodes(self, soup: BeautifulSoup, sections: List[str]) -> List:
+        wanted = {self._normalize_heading(s) for s in sections}
+        nodes = []
+        for heading in soup.find_all(["h2", "h3"]):
+            normalized = self._normalize_heading(heading.get_text(" ", strip=True))
+            if normalized in wanted:
+                nodes.append(heading)
+        return nodes
+
+    @staticmethod
+    def _normalize_heading(text: str) -> str:
+        text = re.sub(r"\s+", " ", text).strip().lower()
+        text = re.sub(r"^\d+(\.\d+)*\s*", "", text)
+        return text
+
+    def _extract_arxiv_ids_from_section(self, soup: BeautifulSoup, heading) -> List[str]:
+        ids: List[str] = []
+        citation_refs = []
+        for sibling in heading.find_next_siblings():
+            if sibling.name in ("h2", "h3"):
+                break
+            ids.extend(self._extract_arxiv_ids_from_element(sibling))
+            for a in sibling.find_all("a", href=True):
+                href = a.get("href", "")
+                if href.startswith("#"):
+                    citation_refs.append(href[1:])
+
+        for ref_id in citation_refs:
+            target = soup.find(id=ref_id)
+            if target is not None:
+                ids.extend(self._extract_arxiv_ids_from_element(target))
+        return ids
+
+    @staticmethod
+    def _extract_arxiv_ids_from_element(element) -> List[str]:
+        text = element.get_text(" ", strip=True) if hasattr(element, "get_text") else str(element)
+        ids = re.findall(r"\b\d{4}\.\d{4,5}\b", text)
+        if hasattr(element, "find_all"):
+            for a in element.find_all("a", href=True):
+                href = a.get("href", "")
+                ids.extend(re.findall(r"arxiv\.org/(?:abs|pdf|html)/(\d{4}\.\d{4,5})", href))
+        return ids
+
+    @staticmethod
+    def _dedup_ids(ids: List[str], current_id: str = "") -> List[str]:
+        seen = set()
+        result = []
+        current_base = current_id.split("v")[0]
+        for arxiv_id in ids:
+            base = arxiv_id.split("v")[0]
+            if not base or base == current_base or base in seen:
+                continue
+            seen.add(base)
+            result.append(base)
+        return result

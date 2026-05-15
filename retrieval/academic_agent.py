@@ -39,7 +39,14 @@ class AcademicRetrievalAgent:
             self._seen_ids.add(arxiv_id)
             return True
 
-    def _fetch_and_score(self, arxiv_id: str) -> Optional[PaperNode]:
+    def _fetch_and_score(
+        self,
+        arxiv_id: str,
+        source_tag: str = "Arxiv-Search",
+        depth: int = 0,
+        parent_id: str = "",
+        expanded_sections: Optional[List[str]] = None,
+    ) -> Optional[PaperNode]:
         self.ctx.check_cancel()
         paper = self.source.get_paper(arxiv_id)
         if paper is None:
@@ -49,7 +56,14 @@ class AcademicRetrievalAgent:
             paper.get("title", ""),
             paper.get("abstract", ""),
         )
-        node = PaperNode({**paper, "source": "Arxiv-Search", "select_score": score})
+        node = PaperNode({
+            **paper,
+            "source": source_tag,
+            "select_score": score,
+            "depth": depth,
+            "parent_id": parent_id,
+            "expanded_sections": expanded_sections or [],
+        })
         with self._lock:
             self._all_nodes.append(node)
         return node
@@ -59,6 +73,11 @@ class AcademicRetrievalAgent:
 
         num_queries = self.hp.get("paper_search_queries", config.DEFAULT_HYPERPARAMS["paper_search_queries"])
         num_per_query = self.hp.get("paper_search_per_query", config.DEFAULT_HYPERPARAMS["paper_search_per_query"])
+        expand_layers = self.hp.get("paper_expand_layers", config.DEFAULT_HYPERPARAMS["paper_expand_layers"])
+        expand_per_layer = self.hp.get(
+            "paper_expand_papers_per_layer",
+            config.DEFAULT_HYPERPARAMS["paper_expand_papers_per_layer"],
+        )
 
         queries = self.crawler.generate_arxiv_queries(self.user_query, num_queries=num_queries)
         print(f"[AcademicAgent] arxiv queries: {queries}")
@@ -80,6 +99,57 @@ class AcademicRetrievalAgent:
                 list(ex.map(self._fetch_and_score, new_ids))
 
         threshold = self.hp.get("selector_threshold", 0.5)
+        for layer in range(expand_layers):
+            candidates = sorted(
+                [
+                    p for p in self._all_nodes
+                    if p.depth == layer and p.select_score >= threshold
+                ],
+                key=PaperNode.sort_key,
+                reverse=True,
+            )[:expand_per_layer]
+            if not candidates:
+                break
+            self.ctx.emit(
+                stage=2,
+                type_="academic_expansion_started",
+                layer=layer + 1,
+                parent_count=len(candidates),
+            )
+            for parent in candidates:
+                self.ctx.check_cancel()
+                sections = self.source.get_sections(parent.arxiv_id)
+                selected_sections = self.crawler.select_sections_to_expand(
+                    self.user_query,
+                    parent.title,
+                    parent.abstract,
+                    sections,
+                    max_sections=3,
+                )
+                self.ctx.emit(
+                    stage=2,
+                    type_="paper_sections_selected",
+                    arxiv_id=parent.arxiv_id,
+                    title=parent.title,
+                    layer=layer + 1,
+                    sections=selected_sections,
+                )
+                cited_ids = self.source.get_citations(
+                    parent.arxiv_id,
+                    sections=selected_sections,
+                    max_ids=expand_per_layer,
+                )
+                for cited_id in cited_ids:
+                    if not self._is_new(cited_id):
+                        continue
+                    self._fetch_and_score(
+                        cited_id,
+                        source_tag="Arxiv-Expand",
+                        depth=layer + 1,
+                        parent_id=parent.arxiv_id,
+                        expanded_sections=selected_sections,
+                    )
+
         recalled = sorted(
             [p for p in self._all_nodes if p.select_score >= threshold],
             key=PaperNode.sort_key,
@@ -96,6 +166,9 @@ class AcademicRetrievalAgent:
                 abstract=(node.abstract or "")[:200],
                 pub_date=node.pub_date,
                 score=node.select_score,
+                source=node.source,
+                depth=node.depth,
+                parent_id=node.parent_id,
             )
 
         print(f"[AcademicAgent] total={len(self._all_nodes)}, recalled={len(recalled)}")

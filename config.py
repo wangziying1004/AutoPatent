@@ -110,6 +110,12 @@ DEFAULT_HYPERPARAMS = {
     # 每条检索式从 arxiv 召回的论文数量
     "paper_search_per_query": 5,
 
+    # 学术论文引用网络展开层数。0 = 仅搜索论文，不展开参考文献
+    "paper_expand_layers": 0,
+
+    # 每层按相关性取前 N 篇论文展开其 ar5iv 章节引用
+    "paper_expand_papers_per_layer": 5,
+
     # === Stage 3：网络讨论检索 ===
 
     # 生成多少条网络讨论检索式

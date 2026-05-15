@@ -13,6 +13,8 @@ class PaperNode:
         self.source: str = attrs.get("source", "Arxiv")
         self.select_score: float = float(attrs.get("select_score", 0.0))
         self.depth: int = int(attrs.get("depth", 0))
+        self.parent_id: str = attrs.get("parent_id", "")
+        self.expanded_sections: List[str] = attrs.get("expanded_sections", [])
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -25,6 +27,8 @@ class PaperNode:
             "source": self.source,
             "select_score": self.select_score,
             "depth": self.depth,
+            "parent_id": self.parent_id,
+            "expanded_sections": self.expanded_sections,
         }
 
     @staticmethod

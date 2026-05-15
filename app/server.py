@@ -30,6 +30,8 @@ class StartRunRequest(BaseModel):
     # Stage 2 params
     paper_search_queries: Optional[int] = None
     paper_search_per_query: Optional[int] = None
+    paper_expand_layers: Optional[int] = None
+    paper_expand_papers_per_layer: Optional[int] = None
     # Stage 3 params
     web_search_queries: Optional[int] = None
     web_search_per_query: Optional[int] = None

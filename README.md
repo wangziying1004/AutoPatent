@@ -114,6 +114,16 @@
 
 4. LLM Selector 打分（true/false → 1.0/0.0）
    → 仅高于 selector_threshold 的论文进入 recalled 列表
+
+5. 引用网络展开（paper_expand_layers 层）：
+   → 每层按相关性取前 paper_expand_papers_per_layer 篇论文作为父节点
+   → 解析父论文的 ar5iv HTML 章节列表
+   → Crawler.select_sections_to_expand() 选择最多 3 个最值得展开的章节
+   → 优先从所选章节中的 citation anchor 解析参考文献 arxiv ID
+   → 如果章节引用无法解析，则回退扫描整篇参考文献中的 arxiv 链接
+   → 新论文串行拉取详情并重新打分，depth=上一层+1，source=Arxiv-Expand
+
+6. 汇总所有高相关搜索论文 + 展开论文
    → 落盘 stage2_papers.json（recalled_papers 字段）
 ```
 
@@ -129,6 +139,10 @@
 | `pub_date` | 发表日期 |
 | `method_text` | 论文方法段文本（ar5iv 解析，为空时仍保留论文） |
 | `select_score` | 相关性分数 |
+| `depth` | 引用展开层数（0=直接搜索，1=一级参考文献，…） |
+| `source` | 来源标签（Arxiv-Search / Arxiv-Expand） |
+| `parent_id` | 展开来源父论文 arxiv ID |
+| `expanded_sections` | 父论文中被选中用于展开引用的章节 |
 
 ---
 
@@ -414,6 +428,69 @@ patent_agent/
 
 ---
 
+## Prompt 使用位置索引
+
+所有 prompt 均集中在 `patent_agent/prompts/` 下，以 JSON key 的形式被代码读取。下面按文件列出每个 prompt 的具体调用位置。
+
+### `prompts/retrieval_prompts.json`
+
+| Prompt key | 使用位置 | 触发阶段 / 说明 |
+|---|---|---|
+| `generate_query_system` | `retrieval/crawler.py` → `Crawler.generate_search_queries()` | Stage 1：生成 Google Patents 普通关键词检索式时作为 system prompt |
+| `generate_query` | `retrieval/crawler.py` → `Crawler.generate_search_queries()` | Stage 1：根据用户方向生成 `search_queries` 条专利检索式 |
+| `generate_arxiv_query_system` | `retrieval/crawler.py` → `Crawler.generate_arxiv_queries()` | Stage 2：生成英文 arxiv 检索式时作为 system prompt |
+| `generate_arxiv_query` | `retrieval/crawler.py` → `Crawler.generate_arxiv_queries()` | Stage 2：根据用户方向生成 `paper_search_queries` 条论文检索式；解析失败时会走 fallback |
+| `generate_web_query_system` | `retrieval/crawler.py` → `Crawler.generate_web_queries()` | Stage 3：生成网络讨论检索式时作为 system prompt |
+| `generate_web_query` | `retrieval/crawler.py` → `Crawler.generate_web_queries()` | Stage 3：根据用户方向生成 `web_search_queries` 条网页检索式 |
+| `score_relevance_system` | `retrieval/selector.py` → `Selector.score()` | Stage 1 引证扩展专利、Stage 2 学术论文相关性判断时作为 system prompt |
+| `score_relevance` | `retrieval/selector.py` → `Selector.score()` | Stage 1 depth>0 专利、Stage 2 论文打分；Stage 1 初始搜索结果和 Stage 3 网页结果不使用它 |
+| `select_section_system` | `retrieval/crawler.py` → `Crawler.select_sections_to_expand()` | Stage 2：论文引用网络展开时，从 ar5iv 章节列表中选择最值得解析 citation 的章节 |
+| `select_section` | `retrieval/crawler.py` → `Crawler.select_sections_to_expand()` | Stage 2：配合 `select_section_system` 使用，输出 `[Expand]章节名[/Expand]` |
+
+### `prompts/ideation_prompts.json`
+
+| Prompt key | 使用位置 | 触发阶段 / 说明 |
+|---|---|---|
+| `landscape_system` | `ideation/landscape_analyzer.py` → `LandscapeAnalyzer.analyze()` | Stage 4：三源全景分析时作为 system prompt |
+| `landscape_analyze` | `ideation/landscape_analyzer.py` → `LandscapeAnalyzer.analyze()` | Stage 4：输入专利摘要、论文方法段、网络讨论摘要，输出 `stage4_landscape.json` |
+| `triz_system` | `ideation/idea_generator.py` → `IdeaGenerator._triz_analyze()` | Stage 5：每个 idea 生成前做 TRIZ 分析时作为 system prompt |
+| `triz_analyze` | `ideation/idea_generator.py` → `IdeaGenerator._triz_analyze()` | Stage 5：基于 `unexplored_gaps`、`common_features`、已有 idea 输出 TRIZ 分析 JSON |
+| `idea_system` | `ideation/idea_generator.py` → `IdeaGenerator.generate_with_reflection()` | Stage 5：首轮 idea 生成和后续 reflection 共用的 system prompt |
+| `idea_from_triz` | `ideation/idea_generator.py` → `IdeaGenerator.generate_with_reflection()` | Stage 5：基于 TRIZ 分析生成首轮 idea，要求至少一个 KeyFeature 与 `common_features` 有本质区别 |
+| `idea_reflection` | `ideation/idea_generator.py` → `IdeaGenerator.generate_with_reflection()` | Stage 5：第 2 轮起反思迭代，检查 TRIZ 落地、核心区别特征、可实施性与评分 |
+| `refine_with_charts_system` | `ideation/idea_generator.py` → `IdeaGenerator.refine_with_charts()` | Stage 5：Claim Chart 风险过高时，规避改写 idea 的 system prompt |
+| `refine_with_charts` | `ideation/idea_generator.py` → `IdeaGenerator.refine_with_charts()` | Stage 5：把高风险 Claim Chart 摘要传给 LLM，要求修改 KeyFeatures 以规避冲突 |
+
+### `prompts/claim_chart_prompts.json`
+
+| Prompt key | 使用位置 | 触发阶段 / 说明 |
+|---|---|---|
+| `decompose_claim_system` | `ideation/claim_chart.py` → `ClaimChartBuilder.decompose_claim()` | Stage 5：拆解现有专利独立权利要求时作为 system prompt |
+| `decompose_claim` | `ideation/claim_chart.py` → `ClaimChartBuilder.decompose_claim()` | Stage 5：把现有专利 claim 拆成 `prior_elements` |
+| `decompose_invention_system` | `ideation/claim_chart.py` → `ClaimChartBuilder.decompose_invention()` | Stage 5：拆解候选 idea 技术特征时作为 system prompt |
+| `decompose_invention` | `ideation/claim_chart.py` → `ClaimChartBuilder.decompose_invention()` | Stage 5：把 idea 的 `TechnicalSolution`、`KeyFeatures`、`Embodiments` 拆成 `invention_features` |
+| `match_elements_system` | `ideation/claim_chart.py` → `ClaimChartBuilder.match_elements()` | Stage 5：逐元素比对时作为 system prompt |
+| `match_elements` | `ideation/claim_chart.py` → `ClaimChartBuilder.match_elements()` | Stage 5：执行 all-elements rule，比对 prior elements 与 invention features，输出 `risk_score`、`overall_verdict`、区别点和修改建议 |
+
+### `prompts/drafting_prompts.json`
+
+| Prompt key | 使用位置 | 触发阶段 / 说明 |
+|---|---|---|
+| `independent_claim_system` | `drafting/claims_generator.py` → `ClaimsGenerator.generate_independent_claim()` | Stage 6：生成独立权利要求时作为 system prompt |
+| `independent_claim` | `drafting/claims_generator.py` → `ClaimsGenerator.generate_independent_claim()` | Stage 6：根据 chosen idea 和高风险元素生成权利要求 1 |
+| `dependent_claims_system` | `drafting/claims_generator.py` → `ClaimsGenerator.generate_dependent_claims()` | Stage 6：生成从属权利要求时作为 system prompt |
+| `dependent_claims` | `drafting/claims_generator.py` → `ClaimsGenerator.generate_dependent_claims()` | Stage 6：根据独立权利要求、KeyFeatures、Embodiments 生成从属权利要求 |
+| `section_system` | `drafting/patent_drafter.py` → `PatentDrafter._gen_section()` | Stage 6：所有说明书章节生成共用的 system prompt |
+| `section_technical_field` | `drafting/patent_drafter.py` → `PatentDrafter.draft()` → `_gen_section()` | Stage 6：生成「技术领域」章节 |
+| `section_background` | `drafting/patent_drafter.py` → `PatentDrafter.draft()` → `_gen_section()` | Stage 6：生成「背景技术」章节，输入包括相关专利摘要 |
+| `section_invention_content` | `drafting/patent_drafter.py` → `PatentDrafter.draft()` → `_gen_section()` | Stage 6：生成「发明内容」章节，输入包括问题、方案、独立权利要求和 KeyFeatures |
+| `section_embodiments` | `drafting/patent_drafter.py` → `PatentDrafter.draft()` → `_gen_section()` | Stage 6：生成「具体实施方式」章节 |
+| `section_abstract` | `drafting/patent_drafter.py` → `PatentDrafter.draft()` → `_gen_section()` | Stage 6：生成「说明书摘要」 |
+| `self_review_system` | `drafting/self_reviewer.py` → `SelfReviewer.review()` | Stage 6：自审时作为 system prompt |
+| `self_review` | `drafting/self_reviewer.py` → `SelfReviewer.review()` | Stage 6：组装完整初稿 + 相关专利摘要，输出审查意见 JSON |
+
+---
+
 ## 部署与快速开始
 
 ### 环境要求
@@ -507,6 +584,8 @@ python -m tests.test_academic_retrieval --full
 |---|---|---|
 | `paper_search_queries` | 3 | 生成的英文 arxiv 检索式数量 |
 | `paper_search_per_query` | 5 | 每条检索式召回的论文数量 |
+| `paper_expand_layers` | 0 | 论文引用网络展开层数（0=不展开） |
+| `paper_expand_papers_per_layer` | 5 | 每层取前 N 篇高相关论文展开其章节引用 |
 
 ### Stage 3：网络讨论检索
 
