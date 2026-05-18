@@ -124,6 +124,13 @@ th { background: #f8fafc; font-weight: 600; color: #4b5563; font-size: 12px; tex
 .acceptable-badge { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
 .acceptable-badge.ok { background: #d8f5d3; color: #2e7d32; }
 .acceptable-badge.warn { background: #fff0d6; color: #b87a05; }
+.core-distinct-block { background: #f0f4ff; border: 1px solid #c7d4ff; border-left: 4px solid #4f7cff;
+  border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+.core-distinct-block.core-distinct-inline { margin: 8px 0 4px; padding: 8px 12px; }
+.core-distinct-label { font-size: 12px; font-weight: 700; color: #3d63d8; display: block; margin-bottom: 6px; }
+.core-distinct-list { margin: 0; padding-left: 18px; font-size: 13px; color: #1e3a8a; }
+.core-distinct-list li { margin-bottom: 4px; }
+
 .round-block { margin: 6px 0; padding: 8px 12px; background: white; border-radius: 6px;
   border-left: 3px solid #c9d3e3; }
 .round-block.refine-block { border-left-color: #f59e0b; background: #fffbf2; }
@@ -149,6 +156,27 @@ th { background: #f8fafc; font-weight: 600; color: #4b5563; font-size: 12px; tex
 .match-broader { background: #fff7e0; color: #b58105; }
 .match-absent { background: #d8f5d3; color: #2e7d32; }
 .distinctions { margin: 0; padding-left: 16px; font-size: 12px; }
+
+.overlap-check-section { margin-top: 12px; }
+.overlap-idea-block { padding: 12px 14px; background: white; border-radius: 8px;
+  border-left: 3px solid #a78bfa; margin-bottom: 10px; }
+.overlap-idea-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.ext-risk-score { font-size: 11px; color: #6b7280; }
+.overlap-sources { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.overlap-source-card { padding: 10px 12px; background: #fafbfc; border-radius: 6px; border: 1px solid #eaedf2; border-left: 3px solid #d1d5db; }
+.overlap-source-card.overlap-level-significant { border-left-color: #ef4444; background: #fff8f8; }
+.overlap-source-card.overlap-level-partial { border-left-color: #f59e0b; background: #fffbf0; }
+.overlap-source-card.overlap-level-none { border-left-color: #2ec07c; background: #f6fef9; }
+.overlap-source-header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.source-type-badge { padding: 2px 7px; border-radius: 10px; font-size: 11px; font-weight: 600;
+  background: #ede9fe; color: #5b21b6; flex-shrink: 0; }
+.source-title-text { font-size: 13px; flex: 1; min-width: 0; }
+.overlap-reasoning { margin: 4px 0; font-size: 12px; color: #4b5563; }
+.overlap-aspects { margin: 4px 0; padding-left: 18px; font-size: 12px; color: #374151; }
+.non-overlap-features { margin-top: 8px; font-size: 13px; }
+.non-overlap-features ul { margin: 4px 0; padding-left: 18px; font-size: 12px; }
+.overlap-recommendation { margin: 8px 0 0; font-size: 12px; color: #374151;
+  background: #f0fdf4; padding: 6px 10px; border-radius: 6px; border-left: 3px solid #2ec07c; }
 
 .claim-block pre { white-space: pre-wrap; background: #f8fafc; padding: 12px; border-radius: 6px;
   font-family: -apple-system, "PingFang SC", sans-serif; font-size: 13px; line-height: 1.7; }

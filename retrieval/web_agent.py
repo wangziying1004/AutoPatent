@@ -35,7 +35,7 @@ class WebDiscussionAgent:
         num_per_query = self.hp.get("web_search_per_query", config.DEFAULT_HYPERPARAMS["web_search_per_query"])
 
         queries = self.crawler.generate_web_queries(self.user_query, num_queries=num_queries)
-        print(f"[WebAgent] queries: {queries}")
+        print(f"[Stage3] queries: {queries}")
         self.ctx.emit(stage=3, type_="web_queries_generated", queries=queries)
 
         seen_urls: set = set()
@@ -45,7 +45,7 @@ class WebDiscussionAgent:
             try:
                 results = self.source.search(q, num=num_per_query, end_date=self.end_date)
             except Exception as e:
-                print(f"[WebAgent] search failed query={q!r}: {e}")
+                print(f"[Stage3] search failed query={q!r}: {e}")
                 continue
             for item in results:
                 url = item.get("url", "")
@@ -68,7 +68,7 @@ class WebDiscussionAgent:
                 score=node.select_score,
             )
 
-        print(f"[WebAgent] total={len(all_nodes)}, recalled={len(all_nodes)}")
+        print(f"[Stage3] total={len(all_nodes)}, recalled={len(all_nodes)}")
         self.ctx.emit(
             stage=3,
             type_="web_stage_completed",

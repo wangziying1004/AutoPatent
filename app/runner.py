@@ -288,7 +288,7 @@ class PipelineRunner:
             if start_from_stage <= 5:
                 state.current_stage = 5
                 self._update_state()
-                self._stage5(ctx, state, landscape, patents, hyperparams, output_dir)
+                self._stage5(ctx, state, landscape, patents, papers, web_refs, hyperparams, output_dir)
                 state.stages_done.append(5)
                 ctx.emit(stage=5, type_="stage_completed")
 
@@ -433,10 +433,13 @@ class PipelineRunner:
 
     def _stage5(self, ctx: AgentContext, state: RunState,
                 landscape: Dict, patents: List[PatentNode],
+                papers: list, web_refs: list,
                 hp: Dict, output_dir: Path):
         generator = IdeaGenerator(ctx=ctx)
         num_ideas = hp.get("num_ideas") or config.DEFAULT_HYPERPARAMS["num_ideas"]
         num_reflections = hp.get("num_idea_reflections") or config.DEFAULT_HYPERPARAMS["num_idea_reflections"]
+        papers_dicts = [p.to_dict() if hasattr(p, "to_dict") else p for p in papers]
+        web_refs_dicts = [r.to_dict() if hasattr(r, "to_dict") else r for r in web_refs]
         raw_ideas = []
         for i in range(num_ideas):
             ctx.check_cancel()
@@ -446,11 +449,13 @@ class PipelineRunner:
                 prev_ideas=raw_ideas,
                 idx=i + 1,
                 num_reflections=num_reflections,
+                papers=papers_dicts,
+                web_refs=web_refs_dicts,
             )
             if idea is not None:
                 raw_ideas.append(idea)
         checker = NoveltyChecker(idea_generator=generator, hyperparams=hp, ctx=ctx)
-        refined = checker.filter_and_refine(raw_ideas, patents)
+        refined = checker.filter_and_refine(raw_ideas, patents, papers=papers, web_refs=web_refs)
         payload = {
             "landscape_report": landscape,
             "raw_ideas": raw_ideas,
@@ -476,12 +481,20 @@ class PipelineRunner:
             raise ValueError("Stage 5 没有可用 idea，无法生成初稿")
         acceptable = [r for r in refined if r.get("is_acceptable")]
         pool = acceptable if acceptable else refined
-        chosen = min(pool, key=lambda r: r.get("max_risk_score", 1.0))
+        _ext_numeric = {"low": 0.2, "medium": 0.55, "high": 0.85}
+        def _combined(r):
+            patent = r.get("patent_max_risk", 1.0)
+            ext = _ext_numeric.get(r.get("ext_overall_risk") or "low", 0.0)
+            return max(patent, ext)
+        chosen = min(pool, key=_combined)
         chosen_idea = chosen["idea"]
         chosen_charts = chosen.get("charts", [])
         ctx.emit(stage=6, type_="idea_chosen",
                  title=chosen_idea.get("Title", ""),
-                 max_risk=chosen.get("max_risk_score", 0.0))
+                 patent_max_risk=chosen.get("patent_max_risk", 0.0),
+                 ext_overall_risk=chosen.get("ext_overall_risk"),
+                 patent_acceptable=chosen.get("patent_acceptable", True),
+                 ext_acceptable=chosen.get("ext_acceptable", True))
 
         drafter = PatentDrafter(ctx=ctx)
         draft = drafter.draft(chosen_idea, charts=chosen_charts, prior_patents=patents)

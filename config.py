@@ -86,11 +86,10 @@ DEFAULT_HYPERPARAMS = {
     # 反思轮中 LLM 自批 + 改进 idea；遇到 "I am done" 提前结束
     "num_idea_reflections": 3,
 
-    # 对每个 idea 做 claim chart 规避检查时，从召回专利中选 top-K 篇做对比
-    # 这是 Stage 2 最大的耗时来源：每张 chart = 3 次 LLM 调用 × 多轮 refine
-    # 默认 8 篇 × 3 LLM × 3 轮 ≈ 72 次 LLM 调用，单 idea 约 4-6 分钟
-    # 想加速可降到 3-5
-    "claim_chart_top_k": 3,
+    # 对每个 idea 做 claim chart 规避检查时，参与对比的专利数量
+    # None = 比对全部检索到的专利（默认）
+    # 设置具体数字（如 5）可加速：每张 chart ≈ 3 次 LLM 调用，专利越多耗时越长
+    "claim_chart_top_k": None,
 
     # claim chart 风险阈值上限（0-1）
     # max_risk > max_risk_score → idea 标记为不可接受 (is_acceptable=False)
@@ -123,4 +122,18 @@ DEFAULT_HYPERPARAMS = {
 
     # 每条检索式召回的网页数量
     "web_search_per_query": 5,
+
+    # === Stage 5：外部查重（论文 / Web）===
+
+    # 外部查重时送入 LLM 的论文数量上限；None = 全部检索到的论文
+    "overlap_check_papers_top_k": None,
+
+    # 外部查重时送入 LLM 的网页数量上限；None = 全部检索到的网页
+    "overlap_check_web_top_k": None,
+
+    # 外部查重可接受的最高风险等级："low" / "medium" / "high"
+    # "low"  → 只有 low 通过，medium / high 触发 refine
+    # "medium" → low 和 medium 通过，high 触发 refine
+    # "high" → 任何结果都通过（相当于关闭该门槛）
+    "overlap_check_acceptable_risk": "low",
 }

@@ -68,6 +68,7 @@ class LandscapeAnalyzer:
             paper_count=len(papers),
             web_ref_count=len(web_refs),
         )
+        print(f"[Stage4] 开始全景分析：专利 {len(patents)} 篇 / 论文 {len(papers)} 篇 / 网页 {len(web_refs)} 条")
         if not patents and not papers and not web_refs:
             report = {
                 "tech_routes": [],
@@ -104,5 +105,8 @@ class LandscapeAnalyzer:
                 "opportunity_summary": "解析失败",
                 "_raw": text,
             }
+        gaps = len(report.get("unexplored_gaps", []))
+        common = len(report.get("common_features", []))
+        print(f"[Stage4] 全景分析完成：技术空白 {gaps} 条 / 共性特征 {common} 条")
         self.ctx.emit(stage=4, type_="landscape_done", report=report)
         return report

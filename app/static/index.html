@@ -18,7 +18,7 @@
     <!-- ── Input ── -->
     <section class="input-bar" v-if="!hasRunStarted || canStartNew">
       <textarea v-model="direction" :disabled="isRunning" rows="2"
-        placeholder="请输入专利方向，如：基于多模态大模型的工业设备故障诊断"></textarea>
+        placeholder="请输入专利方向，如：基于多级缓存与异构算力的kvcache卸载加速推理"></textarea>
       <div class="input-controls">
         <details class="advanced">
           <summary>高级参数</summary>
@@ -226,14 +226,29 @@
                 {{ group.isAcceptable ? '✓ 可接受' : '⚠ 风险偏高' }}
               </span>
             </div>
+            <!-- 核心区别特征（区别于所有已检索信息） -->
+            <div v-if="coreFeatures(latestIdea(group)).length" class="core-distinct-block">
+              <div class="core-distinct-label">🔑 核心区别特征（区别于专利共性 + 外部文献）</div>
+              <ul class="core-distinct-list">
+                <li v-for="(f, i) in coreFeatures(latestIdea(group))" :key="i">
+                  {{ f.replace('【核心区别特征】', '').trim() }}
+                </li>
+              </ul>
+            </div>
             <details v-for="(r, ri) in group.rounds" :key="'r' + ri"
                      :open="ri === group.rounds.length - 1 && !group.refines.length"
                      class="round-block">
               <summary><span class="round-tag">反思 Round {{ r.round }}</span> {{ r.idea.Title }}</summary>
               <p><strong>技术问题：</strong>{{ r.idea.TechnicalProblem }}</p>
               <p><strong>技术方案：</strong>{{ r.idea.TechnicalSolution }}</p>
-              <p><strong>关键特征：</strong></p>
-              <ul><li v-for="(kf, i) in (r.idea.KeyFeatures || [])" :key="i">{{ kf }}</li></ul>
+              <p v-if="regularFeatures(r.idea).length"><strong>关键特征：</strong></p>
+              <ul><li v-for="(kf, i) in regularFeatures(r.idea)" :key="i">{{ kf }}</li></ul>
+              <div v-if="coreFeatures(r.idea).length" class="core-distinct-block core-distinct-inline">
+                <span class="core-distinct-label">🔑 核心区别特征</span>
+                <ul class="core-distinct-list">
+                  <li v-for="(f, i) in coreFeatures(r.idea)" :key="i">{{ f.replace('【核心区别特征】', '').trim() }}</li>
+                </ul>
+              </div>
               <p v-if="(r.idea.Embodiments || []).length"><strong>实施例：</strong></p>
               <ul v-if="(r.idea.Embodiments || []).length">
                 <li v-for="(e, i) in r.idea.Embodiments" :key="i">{{ e }}</li>
@@ -252,8 +267,14 @@
               </summary>
               <p><strong>技术问题：</strong>{{ rf.idea.TechnicalProblem }}</p>
               <p><strong>技术方案：</strong>{{ rf.idea.TechnicalSolution }}</p>
-              <p><strong>关键特征：</strong></p>
-              <ul><li v-for="(kf, i) in (rf.idea.KeyFeatures || [])" :key="i">{{ kf }}</li></ul>
+              <p v-if="regularFeatures(rf.idea).length"><strong>关键特征：</strong></p>
+              <ul><li v-for="(kf, i) in regularFeatures(rf.idea)" :key="i">{{ kf }}</li></ul>
+              <div v-if="coreFeatures(rf.idea).length" class="core-distinct-block core-distinct-inline">
+                <span class="core-distinct-label">🔑 核心区别特征</span>
+                <ul class="core-distinct-list">
+                  <li v-for="(f, i) in coreFeatures(rf.idea)" :key="i">{{ f.replace('【核心区别特征】', '').trim() }}</li>
+                </ul>
+              </div>
             </details>
             <div v-if="group.riskHistory.length" class="risk-history">
               <strong>风险变化：</strong>
@@ -285,6 +306,38 @@
               </tbody>
             </table>
           </div>
+
+          <!-- External overlap check section -->
+          <div v-if="stage5.overlapChecks.length" class="charts-section overlap-check-section">
+            <h4>📚 论文 / Web 重合检查</h4>
+            <div v-for="oc in stage5.overlapChecks" :key="oc.idea_idx" class="overlap-idea-block">
+              <div class="overlap-idea-header">
+                <strong>Idea #{{ oc.idea_idx }}</strong>
+                <span class="score-badge" :class="riskLabelClass(oc.overall_risk)">{{ riskLabel(oc.overall_risk) }}</span>
+                <span v-if="oc.ext_acceptable === true" class="acceptable-badge ok">外部查重通过</span>
+                <span v-else-if="oc.ext_acceptable === false" class="acceptable-badge warn">外部查重未通过</span>
+              </div>
+              <div v-if="(oc.overlapping_sources || []).length" class="overlap-sources">
+                <div v-for="(src, si) in (oc.overlapping_sources || [])" :key="si" class="overlap-source-card"
+                  :class="'overlap-level-' + (src.overlap_level || 'none')">
+                  <div class="overlap-source-header">
+                    <span class="source-type-badge">{{ src.source_type === 'paper' ? '论文' : '网页' }}</span>
+                    <strong class="source-title-text">{{ src.source_title }}</strong>
+                    <span class="score-badge"
+                      :class="src.overlap_level === 'significant' ? 'score-hi' : src.overlap_level === 'partial' ? 'score-mid' : 'score-lo'">
+                      {{ src.overlap_level === 'significant' ? '显著重合' : src.overlap_level === 'partial' ? '部分重合' : '无重合' }}
+                    </span>
+                  </div>
+                  <p v-if="src.reasoning" class="overlap-reasoning">{{ src.reasoning }}</p>
+                  <ul v-if="(src.overlap_aspects || []).length" class="overlap-aspects">
+                    <li v-for="(a, ai) in (src.overlap_aspects || [])" :key="ai">{{ a }}</li>
+                  </ul>
+                </div>
+              </div>
+              <p v-if="oc.recommendation" class="overlap-recommendation">💡 {{ oc.recommendation }}</p>
+            </div>
+          </div>
+
           <p v-if="!stage5.ideas.length" class="hint">等待 Stage 5 启动...</p>
         </div>
       </details>
@@ -300,7 +353,22 @@
         <div class="panel-body">
           <div v-if="stage6.chosenIdea" class="chosen-idea">
             <strong>已选定 idea：</strong>《{{ stage6.chosenIdea.title }}》
-            (max_risk = {{ stage6.chosenIdea.max_risk.toFixed(2) }})
+            <span style="margin-left:10px; font-size:13px; color:#6b7280;">
+              专利风险
+              <strong :class="riskClass(stage6.chosenIdea.patent_max_risk)">
+                {{ stage6.chosenIdea.patent_max_risk.toFixed(2) }}
+              </strong>
+              <span v-if="stage6.chosenIdea.patent_acceptable === false" class="acceptable-badge warn" style="margin-left:4px;">未通过</span>
+              <span v-else-if="stage6.chosenIdea.patent_acceptable === true" class="acceptable-badge ok" style="margin-left:4px;">通过</span>
+            </span>
+            <span v-if="stage6.chosenIdea.ext_overall_risk" style="margin-left:14px; font-size:13px; color:#6b7280;">
+              外部查重
+              <span class="score-badge" :class="riskLabelClass(stage6.chosenIdea.ext_overall_risk)">
+                {{ riskLabel(stage6.chosenIdea.ext_overall_risk) }}
+              </span>
+              <span v-if="stage6.chosenIdea.ext_acceptable === false" class="acceptable-badge warn" style="margin-left:4px;">未通过</span>
+              <span v-else-if="stage6.chosenIdea.ext_acceptable === true" class="acceptable-badge ok" style="margin-left:4px;">通过</span>
+            </span>
           </div>
           <div v-if="stage6.independentClaim" class="claim-block">
             <h4>独立权利要求</h4>

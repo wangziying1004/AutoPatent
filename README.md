@@ -30,8 +30,10 @@
 └──────────────────────────────────────────┘
         ↓ stage4_landscape.json
 ┌──────────────────────────────────────────┐
-│  Stage 5: 创新点生成                      │  TRIZ + Claim Chart
-│  TRIZ 分析 → Idea 生成 → 新颖性检查 → 规避 │
+│  Stage 5: 创新点生成                      │  TRIZ + Claim Chart + 外部查重
+│  TRIZ（含外部文献约束）→ Idea 生成 →        │
+│  Loop A: Claim Chart 规避 →               │
+│  Loop B: 外部文献查重 → 双轨 Refine         │
 └──────────────────────────────────────────┘
         ↓ stage5_ideas.json
 ┌──────────────────────────────────────────┐
@@ -192,7 +194,7 @@ LLM（landscape_analyze prompt）生成：
   ├── tech_routes：当前技术路线分布
   │     每条路线含代表专利、方法描述、局限性
   ├── unexplored_gaps：尚未被专利覆盖的技术空白点（Stage 5 TRIZ 的起点）
-  ├── common_features：现有专利的共性技术特征（Stage 5 的"技术禁区"参考）
+  ├── common_features：现有专利的共性技术特征（Stage 5 TRIZ 和 Idea 生成的"技术禁区"参考）
   ├── academic_insights：学术前沿洞察（来自 arxiv 论文）
   ├── web_insights：业界实践痛点（来自网络讨论）
   └── opportunity_summary：一句话总结最有潜力的创新方向
@@ -204,12 +206,14 @@ LLM（landscape_analyze prompt）生成：
 
 ## Stage 5：创新点生成
 
-**目标**：基于全景报告，用 TRIZ 方法论生成真正新颖的专利创新点，并通过 Claim Chart 做侵权风险检查。
+**目标**：基于全景报告，用 TRIZ 方法论生成真正新颖的专利创新点，并通过 **Claim Chart（专利侵权规避）** 和 **外部文献查重** 两条独立链路做双重新颖性检查。
 
 ### 5.1 TRIZ 分析（每个 Idea 独立一次）
 
 ```
-输入：全景报告 + common_features（已知技术特征）+ 已生成的 Idea（避免重复）
+输入：全景报告 + common_features（现有专利共性特征）
+    + external_refs_summary（论文 + 网页摘要，每篇最多 150/100 字）
+    + 已生成的 Idea（避免重复）
         ↓
 TRIZ 四步法：
   Step 1 定义问题：从 unexplored_gaps 出发（不从现有路线改进出发）
@@ -224,25 +228,31 @@ TRIZ 四步法：
     → 技术矛盾：对照 39 个工程参数 → 矛盾矩阵 → 40 个发明原理
     → 物理矛盾：四大分离原理（时间 / 空间 / 条件 / 整体与部分）
 
-  Step 4 创新方向：
-    → 输出 2-4 个具体创新方向，其中至少 1 个与 common_features 有本质区别
+  Step 4 创新方向（innovation_directions）：
+    → 输出 2-4 个具体创新方向
+    → 至少 1 个方向与 common_features（专利共性）AND external_refs（论文/网页）均有本质区别
         ↓
 输出：triz_analysis JSON（含 contradiction_type / applicable_principles / innovation_directions）
 ```
 
+> **注**：将 `external_refs_summary` 注入 TRIZ 提示，让 LLM 在生成创新方向时同时规避专利共性特征和外部文献已知方案，确保创新点在所有信息源中均具备新颖性。
+
 ### 5.2 Idea 生成（多轮反思）
 
 ```
-输入：全景报告 + TRIZ 分析结果 + common_features
+输入：全景报告 + TRIZ 分析结果 + common_features + external_refs_summary
         ↓
 首轮（idea_from_triz prompt）：
   → 选取 innovation_directions 中专利价值最高的方向
-  → KeyFeatures 中至少 1 个与 common_features 有本质区别（标注为"核心区别特征"）
+  → KeyFeatures 中至少 1 个同时满足：
+      ① 与 common_features（现有专利共性）有本质区别
+      ② 与 external_refs（论文 / 网页）中的已知技术均有本质区别
+    该特征标注为【核心区别特征】
   → 新增字段：TRIZContradiction / TRIZPrinciples
 
 num_idea_reflections-1 轮反思（idea_reflection prompt）：
   1. 核查 TRIZPrinciples 是否真实落实到 KeyFeatures（而非只写在字段）
-  2. 检查 KeyFeatures 是否存在至少 1 个与 common_features 本质不同的特征
+  2. 检查 KeyFeatures 是否存在至少 1 个与所有信息源（专利 + 外部文献）本质不同的核心区别特征
   3. 检查方案完整性、实施例可行性、评分客观性
   → 遇到 "I am done" 提前结束
 ```
@@ -257,7 +267,7 @@ num_idea_reflections-1 轮反思（idea_reflection prompt）：
 | `TRIZPrinciples` | 应用的发明原理列表（如 `["15-动态化", "1-分割"]`） |
 | `TechnicalProblem` | 要解决的技术问题 |
 | `TechnicalSolution` | 技术方案概述（200 字内） |
-| `KeyFeatures` | 关键技术特征列表（首条标注【核心区别特征】） |
+| `KeyFeatures` | 关键技术特征列表；与所有信息源均有本质区别的特征标注为 `【核心区别特征】` |
 | `Embodiments` | 具体实施例 |
 | `Patentability / Feasibility / Novelty` | 自评分 1-10 |
 
@@ -266,7 +276,7 @@ num_idea_reflections-1 轮反思（idea_reflection prompt）：
 基于专利侵权分析的 **all-elements rule**：
 
 ```
-对每个 Idea，取 top claim_chart_top_k 篇相关专利做对比：
+对每个 Idea，与所有检索到的专利（claim_chart_top_k=None 默认取全部）做对比：
 
   Step A：decompose_claim(prior_patent)
     → 将现有专利独立权利要求拆解为元素列表
@@ -280,17 +290,57 @@ num_idea_reflections-1 轮反思（idea_reflection prompt）：
     → 综合输出 verdict（novel / partial / covered）+ risk_score（0-1）
 ```
 
-### 5.4 规避循环（Refine）
+### 5.4 外部文献查重
 
 ```
-max_risk ≤ partial_risk_score (0.4)  → 直接通过
-max_risk ≤ max_risk_score (0.7)      → 触发 refine（最多 2 轮）
-max_risk > max_risk_score (0.7)      → 标记 is_acceptable=False，保留供人工决策
+对每个 Idea，与全部检索到的论文 + 网页（默认全量，可配 top_k 截断）做重合度分析：
+
+  LLM（external_overlap_check prompt）逐一评估每条信息来源：
+    → 输出 overlap_level：none / partial / significant
+    → 列出 overlap_aspects（重合点）
+
+  汇总输出：
+    overall_risk：low / medium / high（整体重合风险等级）
+    non_overlapping_features：与外部文献无重合的特征（供前端展示）
+    recommendation：综合修改建议
 ```
 
-Refine 时：LLM 读取高风险 Claim Chart，修改 KeyFeatures 落入 `absent` 位置，同时保留 TRIZ 原理应用方向。
+### 5.5 双轨独立 Refine 循环
 
-输出：`stage5_ideas.json`（含每个 Idea 的 TRIZ 分析、反思历史、Claim Chart、风险分数）
+Stage 5 为每个 Idea 串行执行两条独立的 Refine 循环，**均须通过才能进入 Stage 6**：
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  Loop A：Claim Chart 规避（专利侵权风险）                 │
+│                                                         │
+│  max_risk ≤ partial_risk_score (0.4)                    │
+│    → 直接通过（patent_acceptable = True）                │
+│  max_risk > partial_risk_score，且轮次未达上限            │
+│    → refine_with_charts：LLM 读取高风险 Claim Chart       │
+│      → 修改 KeyFeatures 落入 absent 位置，保留 TRIZ 方向  │
+│  达到 max_refine_rounds 后：                             │
+│    → max_risk ≤ max_risk_score (0.7) → patent_acceptable = True  │
+│    → max_risk > max_risk_score (0.7) → patent_acceptable = False │
+└─────────────────────────────────────────────────────────┘
+        ↓（无论 A 是否通过，都继续执行 B）
+┌─────────────────────────────────────────────────────────┐
+│  Loop B：外部文献查重（论文 + 网页重合度）                  │
+│                                                         │
+│  overall_risk ≤ overlap_check_acceptable_risk ("low")   │
+│    → 直接通过（ext_acceptable = True）                   │
+│  overall_risk 超过可接受等级，且轮次未达上限               │
+│    → refine_with_overlap：LLM 读取重合摘要               │
+│      → 修改 KeyFeatures 以与外部文献拉开区别               │
+│  达到 max_refine_rounds 后：                             │
+│    → 仍超过阈值 → ext_acceptable = False                  │
+└─────────────────────────────────────────────────────────┘
+
+is_acceptable = patent_acceptable AND ext_acceptable
+```
+
+> **风险等级对比**：`_RISK_ORDER = ["low", "medium", "high"]`，使用索引比较。可在 `config.py` 的 `overlap_check_acceptable_risk` 调整可接受上限（默认 `"low"`）。
+
+输出：`stage5_ideas.json`（含每个 Idea 的 TRIZ 分析、反思历史、Claim Chart、专利风险分数、外部文献风险等级）
 
 ---
 
@@ -454,12 +504,16 @@ patent_agent/
 | `landscape_system` | `ideation/landscape_analyzer.py` → `LandscapeAnalyzer.analyze()` | Stage 4：三源全景分析时作为 system prompt |
 | `landscape_analyze` | `ideation/landscape_analyzer.py` → `LandscapeAnalyzer.analyze()` | Stage 4：输入专利摘要、论文方法段、网络讨论摘要，输出 `stage4_landscape.json` |
 | `triz_system` | `ideation/idea_generator.py` → `IdeaGenerator._triz_analyze()` | Stage 5：每个 idea 生成前做 TRIZ 分析时作为 system prompt |
-| `triz_analyze` | `ideation/idea_generator.py` → `IdeaGenerator._triz_analyze()` | Stage 5：基于 `unexplored_gaps`、`common_features`、已有 idea 输出 TRIZ 分析 JSON |
+| `triz_analyze` | `ideation/idea_generator.py` → `IdeaGenerator._triz_analyze()` | Stage 5：基于 `unexplored_gaps`、`common_features`、`external_refs_summary`（论文+网页摘要）、已有 idea 输出 TRIZ 分析 JSON；创新方向须与专利共性特征及外部文献均有本质区别 |
 | `idea_system` | `ideation/idea_generator.py` → `IdeaGenerator.generate_with_reflection()` | Stage 5：首轮 idea 生成和后续 reflection 共用的 system prompt |
-| `idea_from_triz` | `ideation/idea_generator.py` → `IdeaGenerator.generate_with_reflection()` | Stage 5：基于 TRIZ 分析生成首轮 idea，要求至少一个 KeyFeature 与 `common_features` 有本质区别 |
-| `idea_reflection` | `ideation/idea_generator.py` → `IdeaGenerator.generate_with_reflection()` | Stage 5：第 2 轮起反思迭代，检查 TRIZ 落地、核心区别特征、可实施性与评分 |
-| `refine_with_charts_system` | `ideation/idea_generator.py` → `IdeaGenerator.refine_with_charts()` | Stage 5：Claim Chart 风险过高时，规避改写 idea 的 system prompt |
-| `refine_with_charts` | `ideation/idea_generator.py` → `IdeaGenerator.refine_with_charts()` | Stage 5：把高风险 Claim Chart 摘要传给 LLM，要求修改 KeyFeatures 以规避冲突 |
+| `idea_from_triz` | `ideation/idea_generator.py` → `IdeaGenerator.generate_with_reflection()` | Stage 5：基于 TRIZ 分析生成首轮 idea，要求至少一个 KeyFeature 同时与 `common_features`（专利共性）和外部文献均有本质区别，标注为 `【核心区别特征】` |
+| `idea_reflection` | `ideation/idea_generator.py` → `IdeaGenerator.generate_with_reflection()` | Stage 5：第 2 轮起反思迭代，检查 TRIZ 落地、核心区别特征（需区别于所有信息源）、可实施性与评分 |
+| `refine_with_charts_system` | `ideation/idea_generator.py` → `IdeaGenerator.refine_with_charts()` | Stage 5 Loop A：Claim Chart 风险过高时，规避改写 idea 的 system prompt |
+| `refine_with_charts` | `ideation/idea_generator.py` → `IdeaGenerator.refine_with_charts()` | Stage 5 Loop A：把高风险 Claim Chart 摘要传给 LLM，要求修改 KeyFeatures 以规避专利冲突 |
+| `external_overlap_check_system` | `ideation/idea_generator.py` → `IdeaGenerator.check_external_overlap()` | Stage 5 Loop B：外部文献重合度检查时的 system prompt |
+| `external_overlap_check` | `ideation/idea_generator.py` → `IdeaGenerator.check_external_overlap()` | Stage 5 Loop B：输入全量论文和网页摘要，对每条来源输出 `overlap_level`（none/partial/significant），汇总 `overall_risk`（low/medium/high） |
+| `refine_with_overlap_system` | `ideation/idea_generator.py` → `IdeaGenerator.refine_with_overlap()` | Stage 5 Loop B：外部文献重合度过高时，规避改写 idea 的 system prompt |
+| `refine_with_overlap` | `ideation/idea_generator.py` → `IdeaGenerator.refine_with_overlap()` | Stage 5 Loop B：把外部文献重合摘要传给 LLM，要求修改 KeyFeatures 以与论文/网页拉开区别 |
 
 ### `prompts/claim_chart_prompts.json`
 
@@ -540,7 +594,10 @@ python -m uvicorn app.server:app --host 127.0.0.1 --port 8000
 
 **Web UI 功能：**
 - 输入技术方向 + 调整高级参数（9 项，含三路检索参数）
-- SSE 实时流式展示 6 阶段进度：专利列表 / 论文列表 / 网页列表 / 全景报告 / Idea（含 TRIZ 分析 + Claim Chart）/ 初稿章节
+- SSE 实时流式展示 6 阶段进度：专利列表 / 论文列表 / 网页列表 / 全景报告 / Idea（含 TRIZ 分析 + Claim Chart + 外部文献查重）/ 初稿章节
+- Idea 卡片高亮展示 **【核心区别特征】**（与所有信息源均有本质区别的关键技术特征）
+- Claim Chart 风险分数与外部文献风险等级（low/medium/high）分别独立展示
+- 外部文献查重来源按重合度分色显示（无/部分/显著重合）
 - **中断 / 恢复**：随时暂停，已完成 Stage 产物保留
 - 历史记录侧边栏：点击任意历史 run 加载查看
 - 一键下载 `patent_draft.md` / `patent_draft.docx` / `claim_charts.md`
@@ -548,7 +605,7 @@ python -m uvicorn app.server:app --host 127.0.0.1 --port 8000
 ### 3-B. CLI 模式
 
 ```bash
-python run_patent_agent.py --direction "基于多模态大模型的工业设备故障诊断"
+python run_patent_agent.py --direction "基于多级缓存与异构算力的kvcache卸载加速推理"
 ```
 
 ### 4. 学术检索模块测试
@@ -600,9 +657,12 @@ python -m tests.test_academic_retrieval --full
 |---|---|---|
 | `num_ideas` | 3 | 候选 Idea 数量 |
 | `num_idea_reflections` | 3 | 每个 Idea 的反思迭代轮数（含首轮） |
-| `claim_chart_top_k` | 3 | 每个 Idea 对比的专利数（主要耗时来源） |
-| `max_risk_score` | 0.7 | 风险上限，超过则标记 is_acceptable=False |
-| `partial_risk_score` | 0.4 | 风险下限，低于则直接通过无需 Refine |
+| `claim_chart_top_k` | `None` | 每个 Idea 对比的专利数；`None` 表示与所有检索到的专利全量对比 |
+| `max_risk_score` | 0.7 | Claim Chart 风险上限（Loop A）：超过则最终标记 `patent_acceptable=False` |
+| `partial_risk_score` | 0.4 | Claim Chart 风险下限（Loop A）：低于则直接通过无需 Refine |
+| `overlap_check_acceptable_risk` | `"low"` | 外部文献查重（Loop B）可接受风险等级：`"low"` / `"medium"` / `"high"` |
+| `overlap_check_papers_top_k` | `None` | 外部查重时纳入的论文数量上限；`None` 表示全量 |
+| `overlap_check_web_top_k` | `None` | 外部查重时纳入的网页数量上限；`None` 表示全量 |
 
 ---
 
@@ -637,11 +697,13 @@ LLM_MODEL=qwen-max
 | Stage 2 学术检索（2 条检索式，5 篇/条）| ~5 分钟 | arxiv API 限速（5s/次）|
 | Stage 3 网络检索（2 条检索式）| ~1 分钟 | SerpAPI 调用 |
 | Stage 4 全景分析 | ~2 分钟 | 1 次长上下文 LLM 调用 |
-| Stage 5 Idea 生成（1 个 Idea，3 轮反思，3 篇 Claim Chart）| ~15 分钟 | TRIZ + Claim Chart LLM 调用 |
+| Stage 5 Idea 生成（1 个 Idea，3 轮反思，全量 Claim Chart + 外部查重）| ~20 分钟 | TRIZ + Claim Chart + 外部查重 LLM 调用 |
 | Stage 6 初稿撰写 | ~10 分钟 | 分章节 LLM 调用 |
-| **合计** | **~35 分钟** | |
+| **合计** | **~40 分钟** | |
 
-生产参数（`search_queries=5, expand_layers=2, num_ideas=3, claim_chart_top_k=8`）耗时约 120-180 分钟。
+> **注**：`claim_chart_top_k=None`（默认）会与所有检索到的专利逐一做 Claim Chart，专利数量越多耗时越长。如需加速可在 `config.py` 将其设为具体数值（如 5）。
+
+生产参数（`search_queries=5, expand_layers=2, num_ideas=3, claim_chart_top_k=None`）耗时约 120-200 分钟（视检索到的专利数量而定）。
 
 ---
 
@@ -653,7 +715,9 @@ LLM_MODEL=qwen-max
 
 **Stage 3 网络检索为空**：检查 `SERPAPI_KEY` 是否有效，以及 SerpAPI 余额是否充足。
 
-**Stage 5 Idea 风险分高**：可增加 `claim_chart_top_k` 提高覆盖面，或手动调整 `max_risk_score` / `partial_risk_score` 阈值。
+**Stage 5 Idea 专利风险分高**：`claim_chart_top_k` 默认为 `None`（全量比对）。可调整 `max_risk_score`（默认 0.7）/ `partial_risk_score`（默认 0.4）阈值松紧度。
+
+**Stage 5 外部文献查重风险高**：调整 `overlap_check_acceptable_risk`（默认 `"low"`，可放宽为 `"medium"` 或 `"high"`）。如需限制查重论文/网页数量，可设置 `overlap_check_papers_top_k` / `overlap_check_web_top_k`。
 
 **中断后恢复失败**：检查 `data/outputs/<run_dir>/` 下对应 Stage 的 JSON 是否完整。若写入中途被强制终止导致文件损坏，删除该文件后重新运行。
 

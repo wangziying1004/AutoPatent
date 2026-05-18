@@ -80,7 +80,7 @@ class AcademicRetrievalAgent:
         )
 
         queries = self.crawler.generate_arxiv_queries(self.user_query, num_queries=num_queries)
-        print(f"[AcademicAgent] arxiv queries: {queries}")
+        print(f"[Stage2] arxiv queries: {queries}")
         self.ctx.emit(stage=2, type_="arxiv_queries_generated", queries=queries)
 
         new_ids: List[str] = []
@@ -91,7 +91,7 @@ class AcademicRetrievalAgent:
                     if self._is_new(aid):
                         new_ids.append(aid)
             except Exception as e:
-                print(f"[AcademicAgent] search failed query={q!r}: {e}")
+                print(f"[Stage2] search failed query={q!r}: {e}")
 
         if new_ids:
             # arxiv rate-limits concurrent requests; use a single worker (sequential).
@@ -171,7 +171,7 @@ class AcademicRetrievalAgent:
                 parent_id=node.parent_id,
             )
 
-        print(f"[AcademicAgent] total={len(self._all_nodes)}, recalled={len(recalled)}")
+        print(f"[Stage2] total={len(self._all_nodes)}, recalled={len(recalled)}")
         self.ctx.emit(
             stage=2,
             type_="academic_stage_completed",

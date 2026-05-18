@@ -26,23 +26,38 @@ class IdeaGenerator:
             return "（暂无）"
         return "\n".join(f"- {f}" for f in features)
 
+    @staticmethod
+    def _format_external_refs(papers: List[Dict], web_refs: List[Dict]) -> str:
+        lines = []
+        for p in papers[:10]:
+            abstract = (p.get("abstract") or "")[:150]
+            lines.append(f"[论文] {p.get('title', '')} — {abstract}")
+        for r in web_refs[:5]:
+            snippet = (r.get("snippet") or "")[:100]
+            lines.append(f"[网页/{r.get('domain', '')}] {r.get('title', '')} — {snippet}")
+        return "\n".join(lines) if lines else "（无外部文献）"
+
     def _triz_analyze(
         self,
         user_query: str,
         landscape_report: Dict,
         prev_ideas: List[Dict],
         idx: int,
+        papers: Optional[List[Dict]] = None,
+        web_refs: Optional[List[Dict]] = None,
     ) -> Optional[Dict]:
         self.ctx.emit(stage=5, type_="triz_analysis_started", idx=idx)
         landscape_str = json.dumps(landscape_report, ensure_ascii=False, indent=2)
         prev_str = json.dumps(prev_ideas, ensure_ascii=False, indent=2) if prev_ideas else "无"
         common_features_str = self._format_common_features(landscape_report)
+        external_refs_str = self._format_external_refs(papers or [], web_refs or [])
         prompt = self.prompts["triz_analyze"].format(
             user_query=user_query,
             landscape_report=landscape_str,
             prev_ideas=prev_str,
             idx=idx,
             common_features=common_features_str,
+            external_refs_summary=external_refs_str,
         )
         text, _ = get_response_from_llm(
             prompt,
@@ -52,7 +67,10 @@ class IdeaGenerator:
         )
         result = extract_json_between_markers(text)
         if not isinstance(result, dict):
-            print(f"[IdeaGenerator] idea {idx} TRIZ 分析 JSON 解析失败，跳过")
+            print(f"[Stage5] idea {idx} TRIZ 分析 JSON 解析失败，跳过")
+            print(f"[DEBUG TRIZ] 原始返回长度: {len(text)} chars")
+            print(f"[DEBUG TRIZ] 原始返回内容:\n{text}")
+            print(f"[DEBUG TRIZ] extract_json_between_markers 结果类型: {type(result)}, 值: {result}")
             return None
         self.ctx.emit(stage=5, type_="triz_analysis_done", idx=idx, triz=result)
         return result
@@ -64,17 +82,23 @@ class IdeaGenerator:
         prev_ideas: List[Dict],
         idx: int,
         num_reflections: int = 3,
+        papers: Optional[List[Dict]] = None,
+        web_refs: Optional[List[Dict]] = None,
     ) -> Optional[Dict]:
         self.ctx.check_cancel()
         self.ctx.emit(stage=5, type_="idea_generation_started", idx=idx, total_reflections=num_reflections)
 
-        triz = self._triz_analyze(user_query, landscape_report, prev_ideas, idx)
+        triz = self._triz_analyze(
+            user_query, landscape_report, prev_ideas, idx,
+            papers=papers, web_refs=web_refs,
+        )
         self.ctx.check_cancel()
 
         landscape_str = json.dumps(landscape_report, ensure_ascii=False, indent=2)
         prev_str = json.dumps(prev_ideas, ensure_ascii=False, indent=2) if prev_ideas else "无"
         triz_str = json.dumps(triz, ensure_ascii=False, indent=2) if triz else "TRIZ 分析暂不可用"
         common_features_str = self._format_common_features(landscape_report)
+        external_refs_str = self._format_external_refs(papers or [], web_refs or [])
 
         first_prompt = self.prompts["idea_from_triz"].format(
             user_query=user_query,
@@ -84,6 +108,7 @@ class IdeaGenerator:
             idx=idx,
             num_reflections=num_reflections,
             common_features=common_features_str,
+            external_refs_summary=external_refs_str,
         )
         msg_history: List[dict] = []
         text, msg_history = get_response_from_llm(
@@ -95,7 +120,7 @@ class IdeaGenerator:
         )
         idea = extract_json_between_markers(text)
         if not isinstance(idea, dict):
-            print(f"[IdeaGenerator] idea {idx} 首轮解析失败")
+            print(f"[Stage5] idea {idx} 首轮解析失败")
             self.ctx.emit(stage=5, type_="idea_failed", idx=idx, reason="首轮 JSON 解析失败")
             return None
         self.ctx.emit(stage=5, type_="idea_generated", idx=idx, round=1, idea=idea)
@@ -120,6 +145,49 @@ class IdeaGenerator:
                 break
         return idea
 
+    def check_external_overlap(
+        self,
+        idea: Dict,
+        papers: List[Dict],
+        web_refs: List[Dict],
+        papers_top_k: Optional[int] = None,
+        web_top_k: Optional[int] = None,
+    ) -> Optional[Dict]:
+        if not papers and not web_refs:
+            return None
+        papers_slice = papers if papers_top_k is None else papers[:papers_top_k]
+        web_slice = web_refs if web_top_k is None else web_refs[:web_top_k]
+        papers_summary = "\n".join(
+            f"- [{p.get('arxiv_id', '')}] {p.get('title', '')} — {(p.get('abstract') or '')[:200]}"
+            for p in papers_slice
+        ) or "（无）"
+        web_refs_summary = "\n".join(
+            f"- [{r.get('domain', r.get('url', '')[:40])}] {r.get('title', '')} — {(r.get('snippet') or '')[:200]}"
+            for r in web_slice
+        ) or "（无）"
+        prompt = self.prompts["external_overlap_check"].format(
+            idea_json=json.dumps(idea, ensure_ascii=False, indent=2),
+            papers_summary=papers_summary,
+            web_refs_summary=web_refs_summary,
+        )
+        text, _ = get_response_from_llm(
+            prompt,
+            system_message=self.prompts["external_overlap_check_system"],
+            client=self.client,
+            temperature=0.3,
+        )
+        result = extract_json_between_markers(text)
+        if not isinstance(result, dict) or "overall_risk" not in result:
+            print("[Stage5] external_overlap_check JSON parse failed")
+            return None
+        valid_risks = {"low", "medium", "high"}
+        if result.get("overall_risk") not in valid_risks:
+            result["overall_risk"] = "low"
+        result.setdefault("overlapping_sources", [])
+        result.setdefault("non_overlapping_features", [])
+        result.setdefault("recommendation", "")
+        return result
+
     def refine_with_charts(
         self,
         idea: Dict,
@@ -132,6 +200,26 @@ class IdeaGenerator:
         text, _ = get_response_from_llm(
             prompt,
             system_message=self.prompts["refine_with_charts_system"],
+            client=self.client,
+            temperature=0.6,
+        )
+        new_idea = extract_json_between_markers(text)
+        if isinstance(new_idea, dict):
+            return new_idea
+        return None
+
+    def refine_with_overlap(
+        self,
+        idea: Dict,
+        overlap_summary: str,
+    ) -> Optional[Dict]:
+        prompt = self.prompts["refine_with_overlap"].format(
+            idea_json=json.dumps(idea, ensure_ascii=False, indent=2),
+            overlap_summary=overlap_summary,
+        )
+        text, _ = get_response_from_llm(
+            prompt,
+            system_message=self.prompts["refine_with_overlap_system"],
             client=self.client,
             temperature=0.6,
         )
