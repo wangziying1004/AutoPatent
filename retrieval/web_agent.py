@@ -19,6 +19,7 @@ class WebDiscussionAgent:
         end_date: Optional[str] = None,
         hyperparams: Optional[dict] = None,
         ctx: Optional[AgentContext] = None,
+        queries: Optional[List[str]] = None,
     ):
         self.user_query = user_query
         self.source = source or WebSearchSource()
@@ -27,14 +28,18 @@ class WebDiscussionAgent:
         self.end_date = end_date
         self.hp = {**config.DEFAULT_HYPERPARAMS, **(hyperparams or {})}
         self.ctx = ctx or AgentContext.null()
+        self._preset_queries = queries
 
     def run(self) -> List[WebNode]:
         self.ctx.emit(stage=3, type_="web_stage_started")
 
-        num_queries = self.hp.get("web_search_queries", config.DEFAULT_HYPERPARAMS["web_search_queries"])
-        num_per_query = self.hp.get("web_search_per_query", config.DEFAULT_HYPERPARAMS["web_search_per_query"])
+        num_per_query = self.hp.get("external_search_per_query", config.DEFAULT_HYPERPARAMS["external_search_per_query"])
 
-        queries = self.crawler.generate_web_queries(self.user_query, num_queries=num_queries)
+        if self._preset_queries is not None:
+            queries = self._preset_queries
+        else:
+            num_queries = self.hp.get("external_search_queries", config.DEFAULT_HYPERPARAMS["external_search_queries"])
+            queries = self.crawler.generate_arxiv_queries(self.user_query, num_queries=num_queries)
         print(f"[Stage3] queries: {queries}")
         self.ctx.emit(stage=3, type_="web_queries_generated", queries=queries)
 

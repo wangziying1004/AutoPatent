@@ -27,14 +27,11 @@ class StartRunRequest(BaseModel):
     expand_layers: Optional[int] = None
     search_queries: Optional[int] = None
     search_patents_per_query: Optional[int] = None
-    # Stage 2 params
-    paper_search_queries: Optional[int] = None
-    paper_search_per_query: Optional[int] = None
+    # Stage 2 + 3 params (shared)
+    external_search_queries: Optional[int] = None
+    external_search_per_query: Optional[int] = None
     paper_expand_layers: Optional[int] = None
     paper_expand_papers_per_layer: Optional[int] = None
-    # Stage 3 params
-    web_search_queries: Optional[int] = None
-    web_search_per_query: Optional[int] = None
 
 
 @app.get("/", response_class=HTMLResponse)

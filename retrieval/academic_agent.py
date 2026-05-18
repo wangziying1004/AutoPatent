@@ -20,6 +20,7 @@ class AcademicRetrievalAgent:
         end_date: Optional[str] = None,
         hyperparams: Optional[dict] = None,
         ctx: Optional[AgentContext] = None,
+        queries: Optional[List[str]] = None,
     ):
         self.user_query = user_query
         self.source = source or ArxivSource()
@@ -28,6 +29,7 @@ class AcademicRetrievalAgent:
         self.end_date = end_date
         self.hp = {**config.DEFAULT_HYPERPARAMS, **(hyperparams or {})}
         self.ctx = ctx or AgentContext.null()
+        self._preset_queries = queries
         self._seen_ids: set = set()
         self._lock = threading.Lock()
         self._all_nodes: List[PaperNode] = []
@@ -46,16 +48,22 @@ class AcademicRetrievalAgent:
         depth: int = 0,
         parent_id: str = "",
         expanded_sections: Optional[List[str]] = None,
+        rank_idx: Optional[int] = None,
+        rank_total: int = 1,
     ) -> Optional[PaperNode]:
         self.ctx.check_cancel()
         paper = self.source.get_paper(arxiv_id)
         if paper is None:
             return None
-        score = self.selector.score(
-            self.user_query,
-            paper.get("title", ""),
-            paper.get("abstract", ""),
-        )
+        if rank_idx is not None:
+            threshold = self.hp.get("selector_threshold", 0.5)
+            score = threshold + (1.0 - threshold) * (rank_total - rank_idx) / rank_total
+        else:
+            score = self.selector.score(
+                self.user_query,
+                paper.get("title", ""),
+                paper.get("abstract", ""),
+            )
         node = PaperNode({
             **paper,
             "source": source_tag,
@@ -71,32 +79,40 @@ class AcademicRetrievalAgent:
     def run(self) -> List[PaperNode]:
         self.ctx.emit(stage=2, type_="academic_stage_started")
 
-        num_queries = self.hp.get("paper_search_queries", config.DEFAULT_HYPERPARAMS["paper_search_queries"])
-        num_per_query = self.hp.get("paper_search_per_query", config.DEFAULT_HYPERPARAMS["paper_search_per_query"])
+        num_queries = self.hp.get("external_search_queries", config.DEFAULT_HYPERPARAMS["external_search_queries"])
+        num_per_query = self.hp.get("external_search_per_query", config.DEFAULT_HYPERPARAMS["external_search_per_query"])
         expand_layers = self.hp.get("paper_expand_layers", config.DEFAULT_HYPERPARAMS["paper_expand_layers"])
         expand_per_layer = self.hp.get(
             "paper_expand_papers_per_layer",
             config.DEFAULT_HYPERPARAMS["paper_expand_papers_per_layer"],
         )
 
-        queries = self.crawler.generate_arxiv_queries(self.user_query, num_queries=num_queries)
+        if self._preset_queries is not None:
+            queries = self._preset_queries
+        else:
+            queries = self.crawler.generate_arxiv_queries(self.user_query, num_queries=num_queries)
         print(f"[Stage2] arxiv queries: {queries}")
         self.ctx.emit(stage=2, type_="arxiv_queries_generated", queries=queries)
 
-        new_ids: List[str] = []
+        # (arxiv_id, rank_idx, rank_total) for position-based scoring like patent depth=0
+        new_id_ranks: List[tuple] = []
         for q in queries:
             try:
                 ids = self.source.search(q, num=num_per_query, end_date=self.end_date)
-                for aid in ids:
+                total = len(ids)
+                for idx, aid in enumerate(ids):
                     if self._is_new(aid):
-                        new_ids.append(aid)
+                        new_id_ranks.append((aid, idx, total))
             except Exception as e:
                 print(f"[Stage2] search failed query={q!r}: {e}")
 
-        if new_ids:
+        if new_id_ranks:
             # arxiv rate-limits concurrent requests; use a single worker (sequential).
             with ThreadPoolExecutor(max_workers=1) as ex:
-                list(ex.map(self._fetch_and_score, new_ids))
+                list(ex.map(
+                    lambda t: self._fetch_and_score(t[0], rank_idx=t[1], rank_total=t[2]),
+                    new_id_ranks,
+                ))
 
         threshold = self.hp.get("selector_threshold", 0.5)
         for layer in range(expand_layers):

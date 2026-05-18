@@ -26,12 +26,10 @@
             <label>专利检索词数 <input type="number" v-model.number="hp.search_queries" min="1" max="10"></label>
             <label>每词专利召回 <input type="number" v-model.number="hp.search_patents_per_query" min="10" max="50"></label>
             <label>引证展开层数 <input type="number" v-model.number="hp.expand_layers" min="0" max="3"></label>
-            <label>学术检索词数 <input type="number" v-model.number="hp.paper_search_queries" min="1" max="6"></label>
-            <label>每词论文召回 <input type="number" v-model.number="hp.paper_search_per_query" min="3" max="20"></label>
+            <label>外部检索词数 <input type="number" v-model.number="hp.external_search_queries" min="1" max="6"></label>
+            <label>每词外部召回 <input type="number" v-model.number="hp.external_search_per_query" min="3" max="20"></label>
             <label>论文展开层数 <input type="number" v-model.number="hp.paper_expand_layers" min="0" max="2"></label>
             <label>每层论文展开 <input type="number" v-model.number="hp.paper_expand_papers_per_layer" min="1" max="10"></label>
-            <label>网络检索词数 <input type="number" v-model.number="hp.web_search_queries" min="1" max="5"></label>
-            <label>每词网页召回 <input type="number" v-model.number="hp.web_search_per_query" min="3" max="10"></label>
             <label>idea 数量 <input type="number" v-model.number="hp.num_ideas" min="1" max="5"></label>
             <label>反思轮数 <input type="number" v-model.number="hp.num_idea_reflections" min="1" max="5"></label>
           </div>

@@ -20,7 +20,7 @@ class Crawler:
             prompt,
             system_message=self.prompts["generate_query_system"],
             client=self.client,
-            temperature=0.6,
+            temperature=0.0,
         )
         queries = parse_tagged_list(text, "Search")
         return queries[:num_queries]
@@ -33,7 +33,7 @@ class Crawler:
             prompt,
             system_message=self.prompts["generate_web_query_system"],
             client=self.client,
-            temperature=0.6,
+            temperature=0.0,
         )
         queries = parse_tagged_list(text, "Search")
         return queries[:num_queries]
@@ -46,7 +46,7 @@ class Crawler:
             prompt,
             system_message=self.prompts["generate_arxiv_query_system"],
             client=self.client,
-            temperature=0.6,
+            temperature=0.0,
         )
         queries = parse_tagged_list(text, "Search")
         if not queries:

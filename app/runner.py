@@ -18,6 +18,7 @@ from retrieval import (
     PaperNode, AcademicRetrievalAgent,
     WebNode, WebDiscussionAgent,
 )
+from retrieval.crawler import Crawler
 
 
 STAGE_NAMES = {
@@ -250,12 +251,13 @@ class PipelineRunner:
             if start_from_stage <= 2:
                 state.current_stage = 2
                 self._update_state()
-                papers = self._stage2(ctx, state, end_date, hyperparams, output_dir)
+                papers, ext_queries = self._stage2(ctx, state, end_date, hyperparams, output_dir)
                 state.stages_done.append(2)
                 ctx.emit(stage=2, type_="stage_completed",
                          recall_count=len(papers))
             else:
                 papers = self._load_stage2(output_dir)
+                ext_queries = self._load_external_queries(output_dir)
 
             ctx.check_cancel()
 
@@ -263,7 +265,7 @@ class PipelineRunner:
             if start_from_stage <= 3:
                 state.current_stage = 3
                 self._update_state()
-                web_refs = self._stage3(ctx, state, end_date, hyperparams, output_dir)
+                web_refs = self._stage3(ctx, state, end_date, hyperparams, output_dir, ext_queries)
                 state.stages_done.append(3)
                 ctx.emit(stage=3, type_="stage_completed",
                          recall_count=len(web_refs))
@@ -355,23 +357,27 @@ class PipelineRunner:
         return [PatentNode(d) for d in data.get("recalled_patents", [])]
 
     def _stage2(self, ctx: AgentContext, state: RunState,
-                end_date: Optional[str], hp: Dict, output_dir: Path) -> List[PaperNode]:
+                end_date: Optional[str], hp: Dict, output_dir: Path):
+        num_queries = hp.get("external_search_queries", config.DEFAULT_HYPERPARAMS["external_search_queries"])
+        queries = Crawler().generate_arxiv_queries(state.direction, num_queries=num_queries)
         agent = AcademicRetrievalAgent(
             user_query=state.direction,
             end_date=end_date,
             hyperparams=hp,
             ctx=ctx,
+            queries=queries,
         )
         recalled = agent.run()
         payload = {
             "user_query": state.direction,
+            "external_queries": queries,
             "recalled_arxiv_ids": [p.arxiv_id for p in recalled],
             "recalled_papers": [p.to_dict() for p in recalled],
         }
         (output_dir / "stage2_papers.json").write_text(
             json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
         )
-        return recalled
+        return recalled, queries
 
     @staticmethod
     def _load_stage2(output_dir: Path) -> List[PaperNode]:
@@ -381,14 +387,24 @@ class PipelineRunner:
         data = json.loads(path.read_text(encoding="utf-8"))
         return [PaperNode(d) for d in data.get("recalled_papers", [])]
 
+    @staticmethod
+    def _load_external_queries(output_dir: Path) -> List[str]:
+        path = output_dir / "stage2_papers.json"
+        if not path.exists():
+            return []
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data.get("external_queries", [])
+
     def _stage3(self, ctx: AgentContext, state: RunState,
-                end_date: Optional[str], hp: Dict, output_dir: Path) -> List[WebNode]:
+                end_date: Optional[str], hp: Dict, output_dir: Path,
+                queries: Optional[List[str]] = None) -> List[WebNode]:
         try:
             agent = WebDiscussionAgent(
                 user_query=state.direction,
                 end_date=end_date,
                 hyperparams=hp,
                 ctx=ctx,
+                queries=queries or [],
             )
             recalled = agent.run()
         except Exception as e:

@@ -81,6 +81,7 @@ class WebSearchSource:
                 "pub_date": item.get("date", ""),
             })
 
+        results = results[:num]
         self._save_cache(cache_key, {"results": results})
         time.sleep(0.5)
         return results
