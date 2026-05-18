@@ -62,7 +62,7 @@ class GooglePatentsCN(PatentSourceBase):
         params = {
             "engine": "google_patents",
             "q": query,
-            "num": min(num, 100),
+            "num": min(max(num, 10), 100),
             "country": country,
             "language": "CHINESE",
         }
@@ -90,7 +90,7 @@ class GooglePatentsCN(PatentSourceBase):
                 seen.add(p)
                 uniq.append(p)
 
-        uniq = uniq[:num]
+        uniq = uniq[:max(num, 10)]
         self._save_cache(cache_key, {"pub_nos": uniq, "raw": data})
         time.sleep(0.5)
         return uniq

@@ -24,7 +24,7 @@
           <summary>高级参数</summary>
           <div class="adv-grid">
             <label>专利检索词数 <input type="number" v-model.number="hp.search_queries" min="1" max="10"></label>
-            <label>每词专利召回 <input type="number" v-model.number="hp.search_patents_per_query" min="10" max="50"></label>
+            <label>每词专利召回 <input type="number" v-model.number="hp.search_patents_per_query" min="10" max="50"><span class="adv-hint">最少10</span></label>
             <label>引证展开层数 <input type="number" v-model.number="hp.expand_layers" min="0" max="3"></label>
             <label>外部检索词数 <input type="number" v-model.number="hp.external_search_queries" min="1" max="6"></label>
             <label>每词外部召回 <input type="number" v-model.number="hp.external_search_per_query" min="3" max="20"></label>
@@ -337,6 +337,29 @@
           </div>
 
           <p v-if="!stage5.ideas.length" class="hint">等待 Stage 5 启动...</p>
+
+          <!-- Stage 7 重跑前的历史 idea -->
+          <div v-if="stage5.previousIdeas.length" class="s5-history-block">
+            <details>
+              <summary class="s5-history-summary">
+                📦 Stage 7 重新生成前的历史 idea（{{ stage5.previousIdeas.length }} 个）
+              </summary>
+              <div v-for="group in stage5.previousIdeas" :key="'prev-' + group.idx" class="idea-card idea-card-history">
+                <div class="idea-header">
+                  <span class="idea-badge">Idea {{ group.idx }}</span>
+                  <span class="idea-title">{{ (group.rounds[group.rounds.length - 1] || {}).Title }}</span>
+                </div>
+                <div v-if="group.rounds.length" class="idea-rounds">
+                  <div class="idea-round">
+                    <p class="idea-field"><strong>技术方案：</strong>{{ (group.rounds[group.rounds.length - 1] || {}).TechnicalSolution }}</p>
+                    <ul class="idea-features">
+                      <li v-for="(f, fi) in (group.rounds[group.rounds.length - 1] || {}).KeyFeatures || []" :key="fi">{{ f }}</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
         </div>
       </details>
 
@@ -398,6 +421,93 @@
             <a :href="downloadUrl('claim_charts.md')" class="btn-secondary">⬇ 下载 Claim Charts</a>
           </div>
           <p v-if="!stage6.sections.length && !stage6.chosenIdea" class="hint">等待 Stage 6 启动...</p>
+        </div>
+      </details>
+
+      <!-- ── Stage 7 ── -->
+      <details class="panel" :open="stageOpen[7]">
+        <summary @click.prevent="stageOpen[7] = !stageOpen[7]">
+          <span class="panel-title">Stage 7: 主动提问</span>
+        </summary>
+        <div class="panel-body">
+          <p class="hint">（可选）输入您已知的专利号、arXiv ID、网址或文字描述，系统将检查它们是否与当前发明核心特征重叠。</p>
+          <div class="stage7-input-area">
+            <textarea
+              v-model="stage7Input"
+              placeholder="每行一条，例如：&#10;CN202310001234A&#10;2401.12345&#10;https://example.com/paper&#10;一种基于transformer的图像分类方法"
+              rows="5"
+              class="stage7-textarea"
+              :disabled="runState.status === 'running'"
+            ></textarea>
+            <button
+              class="btn-primary stage7-submit"
+              @click="triggerStage7"
+              :disabled="!stage7Input.trim() || runState.status === 'running'"
+            >提交检查</button>
+          </div>
+
+          <!-- Running indicator -->
+          <div v-if="stage7.status === 'running'" class="stage7-running">
+            <span class="spinner"></span> 正在分析中...
+          </div>
+
+          <!-- Fetched references -->
+          <div v-if="stage7.references.length" class="stage7-references">
+            <h4>已解析的参考资料 ({{ stage7.references.length }})</h4>
+            <ul>
+              <li v-for="(ref, i) in stage7.references" :key="i" class="stage7-ref-item">
+                <span class="ref-type-badge">{{ ref.type }}</span>
+                <span class="ref-id">{{ ref.id }}</span>
+                <span v-if="ref.title" class="ref-title">— {{ ref.title }}</span>
+                <span v-if="!ref.found" class="ref-not-found">(未找到)</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Overlap analysis result -->
+          <div v-if="stage7.overlapResult" class="stage7-overlap">
+            <h4>
+              重叠分析结果：
+              <span :class="stage7.overlapResult.has_overlap ? 'overlap-yes' : 'overlap-no'">
+                {{ stage7.overlapResult.has_overlap ? '⚠ 存在重叠' : '✓ 无重叠' }}
+              </span>
+            </h4>
+            <p class="overlap-conclusion">{{ stage7.overlapResult.overall_conclusion }}</p>
+            <div v-if="stage7.overlapResult.analysis && stage7.overlapResult.analysis.length" class="overlap-details">
+              <details v-for="(item, i) in stage7.overlapResult.analysis" :key="i">
+                <summary>{{ item.reference_id }} — <span :class="item.has_overlap ? 'overlap-yes' : 'overlap-no'">{{ item.has_overlap ? '重叠' : '无重叠' }}</span></summary>
+                <p>{{ item.overlap_description }}</p>
+                <p v-if="item.specific_features && item.specific_features.length"><strong>涉及特征：</strong>{{ item.specific_features.join('、') }}</p>
+              </details>
+            </div>
+            <p v-if="!stage7.overlapResult.has_overlap && stage7.overlapResult.no_overlap_reason" class="no-overlap-reason">
+              <strong>无重叠原因：</strong>{{ stage7.overlapResult.no_overlap_reason }}
+            </p>
+            <p v-if="stage7.overlapResult.recommendation" class="overlap-recommendation">
+              <strong>建议：</strong>{{ stage7.overlapResult.recommendation }}
+            </p>
+          </div>
+
+          <!-- Refined idea (after overlap refine) -->
+          <div v-if="stage7.refinedIdea" class="stage7-refined">
+            <h4>已优化的发明方案</h4>
+            <p><strong>{{ stage7.refinedIdea.title }}</strong></p>
+            <p>{{ stage7.refinedIdea.description }}</p>
+          </div>
+
+          <!-- Re-run Stage 5 + 6 indicator -->
+          <div v-if="stage7.redraftStarted && stage7.status !== 'done'" class="stage7-redraft-notice">
+            <span class="spinner"></span>
+            {{ stage7.restageMessage || '正在重新生成 idea 并撰写报告...' }}
+            <span class="stage7-restage-hint">（请关注 Stage 5 / Stage 6 面板）</span>
+          </div>
+
+          <!-- Completed with no overlap -->
+          <div v-if="stage7.completedNoOverlap" class="stage7-done-no-overlap">
+            ✓ 检查完成，当前发明方案与您提供的参考资料无实质性重叠。
+          </div>
+
+          <p v-if="stage7.status === 'idle'" class="hint">提交参考资料后开始分析。</p>
         </div>
       </details>
     </main>

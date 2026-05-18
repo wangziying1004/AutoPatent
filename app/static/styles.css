@@ -34,6 +34,9 @@ body {
 .status-interrupted { background: #ffe0e0; color: #c62828; }
 .status-failed { background: #ffd6d6; color: #b71c1c; }
 @keyframes pulse { 50% { opacity: 0.65; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor;
+  border-top-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
 
 .input-bar { grid-area: input; background: white; padding: 16px; border-radius: 12px;
   display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
@@ -47,6 +50,7 @@ body {
 .adv-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
 .adv-grid label { display: flex; flex-direction: column; font-size: 12px; color: #6b7280; gap: 4px; }
 .adv-grid input { padding: 4px 8px; border: 1px solid #d4dae3; border-radius: 6px; }
+.adv-hint { font-size: 10px; color: #9ca3af; }
 
 .control-bar { grid-area: control; background: white; padding: 12px 16px; border-radius: 12px;
   display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
@@ -212,3 +216,53 @@ th { background: #f8fafc; font-weight: 600; color: #4b5563; font-size: 12px; tex
 .modal-close { position: absolute; top: 12px; right: 14px; background: none;
   font-size: 18px; padding: 4px 10px; }
 .modal-content table { margin-top: 16px; }
+
+/* ── Stage 7 ── */
+.stage7-input-area { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.stage7-textarea { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px;
+  font-family: inherit; font-size: 13px; resize: vertical; line-height: 1.6; color: #374151;
+  background: #fafbfc; transition: border-color 0.15s; }
+.stage7-textarea:focus { outline: none; border-color: #6366f1; background: white; }
+.stage7-textarea:disabled { background: #f3f4f6; color: #9ca3af; }
+.stage7-submit { align-self: flex-end; }
+.stage7-running { display: flex; align-items: center; gap: 8px; padding: 10px 0;
+  color: #6366f1; font-size: 13px; }
+.stage7-references { margin-bottom: 14px; }
+.stage7-references h4 { margin: 0 0 8px; font-size: 13px; color: #374151; }
+.stage7-references ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.stage7-ref-item { display: flex; align-items: center; gap: 6px; font-size: 12px;
+  padding: 5px 8px; background: #f8fafc; border-radius: 6px; border: 1px solid #eaedf2; }
+.ref-type-badge { padding: 2px 7px; border-radius: 10px; font-size: 11px; font-weight: 600;
+  background: #e0e7ff; color: #3730a3; flex-shrink: 0; }
+.ref-id { font-family: ui-monospace, "SF Mono", monospace; color: #1e40af; font-size: 11px; }
+.ref-title { color: #4b5563; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ref-not-found { color: #ef4444; font-size: 11px; flex-shrink: 0; }
+.stage7-overlap { padding: 12px 14px; border-radius: 8px; background: #fafbfc;
+  border: 1px solid #eaedf2; margin-bottom: 14px; }
+.stage7-overlap h4 { margin: 0 0 6px; font-size: 14px; }
+.overlap-yes { color: #ef4444; font-weight: 700; }
+.overlap-no { color: #16a34a; font-weight: 700; }
+.overlap-conclusion { margin: 6px 0; font-size: 13px; color: #374151; }
+.overlap-details { margin: 8px 0; display: flex; flex-direction: column; gap: 4px; }
+.overlap-details details { padding: 6px 10px; background: white; border-radius: 6px;
+  border: 1px solid #eaedf2; font-size: 12px; }
+.overlap-details summary { cursor: pointer; font-weight: 500; color: #374151; }
+.overlap-details p { margin: 4px 0; color: #4b5563; }
+.no-overlap-reason { margin: 8px 0 4px; font-size: 13px; color: #374151;
+  padding: 6px 10px; background: #f0fdf4; border-radius: 6px; border-left: 3px solid #16a34a; }
+.stage7-refined { padding: 10px 14px; background: #fff8eb; border-left: 3px solid #f59e0b;
+  border-radius: 6px; margin-bottom: 14px; }
+.stage7-refined h4 { margin: 0 0 6px; font-size: 13px; color: #92400e; }
+.stage7-refined p { margin: 4px 0; font-size: 13px; color: #374151; }
+.stage7-redraft-notice { display: flex; align-items: center; gap: 8px; padding: 8px 0;
+  color: #b45309; font-size: 13px; flex-wrap: wrap; }
+.stage7-restage-hint { font-size: 11px; color: #9ca3af; }
+.stage7-done-no-overlap { padding: 10px 14px; background: #f0fdf4; border-left: 3px solid #16a34a;
+  border-radius: 6px; font-size: 13px; color: #166534; }
+
+/* Stage 5 历史记录（Stage 7 重跑前） */
+.s5-history-block { margin-top: 16px; border-top: 1px dashed #d1d5db; padding-top: 12px; }
+.s5-history-summary { cursor: pointer; font-size: 12px; color: #9ca3af; user-select: none;
+  padding: 4px 0; }
+.s5-history-summary:hover { color: #6b7280; }
+.idea-card-history { opacity: 0.55; background: #f9fafb; border-color: #e5e7eb; }

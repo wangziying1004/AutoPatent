@@ -131,6 +131,230 @@ class PipelineRunner:
         threading.Thread(target=self._dispatch_events, daemon=True).start()
         return state
 
+    def trigger_stage7(self, user_input: str) -> None:
+        with self._lock:
+            if self._active_run is None:
+                raise RuntimeError("没有活跃的运行")
+            self._active_run.status = "running"
+            self._active_run.current_stage = 7
+            self._cancel_event = threading.Event()
+        output_dir = Path(self._active_run.output_dir)
+        self._thread = threading.Thread(
+            target=self._run_stage7_thread,
+            args=(user_input, output_dir),
+            daemon=True,
+        )
+        self._thread.start()
+        threading.Thread(target=self._dispatch_events, daemon=True).start()
+
+    def _run_stage7_thread(self, user_input: str, output_dir: Path) -> None:
+        ctx = AgentContext(
+            run_id=self._active_run.run_id,
+            cancel_event=self._cancel_event,
+            event_queue=self._event_queue,
+        )
+        try:
+            self._stage7(user_input, output_dir, ctx)
+            with self._lock:
+                self._active_run.status = "completed"
+                if 7 not in self._active_run.stages_done:
+                    self._active_run.stages_done.append(7)
+            ctx.emit(stage=0, type_="run_finished", status="completed")
+        except RunCancelled:
+            with self._lock:
+                self._active_run.status = "cancelled"
+            ctx.emit(stage=0, type_="run_finished", status="cancelled")
+        except Exception as e:
+            traceback.print_exc()
+            with self._lock:
+                self._active_run.status = "error"
+            ctx.emit(stage=7, type_="stage7_error", message=str(e))
+            ctx.emit(stage=0, type_="run_finished", status="error")
+
+    def _stage7(self, user_input: str, output_dir: Path, ctx: AgentContext) -> None:
+        import re as _re
+        from llm import get_default_client, get_response_from_llm, extract_json_between_markers
+        from retrieval.sources.google_patents_cn import GooglePatentsCN
+        from retrieval.sources.arxiv_source import ArxivSource
+
+        # ── 1. 解析用户输入 ──────────────────────────────────────────────
+        refs = []
+        for line in user_input.strip().split("\n"):
+            line = line.strip()
+            if not line:
+                continue
+            if _re.match(r"^[A-Z]{2}\d", line):
+                refs.append({"type": "patent", "id": line.split()[0]})
+            elif _re.match(r"^\d{4}\.\d{4,5}$", line):
+                refs.append({"type": "arxiv", "id": line})
+            elif line.lower().startswith("http"):
+                refs.append({"type": "url", "url": line})
+            else:
+                refs.append({"type": "text", "content": line})
+
+        ctx.emit(stage=7, type_="stage7_started",
+                 user_input=user_input, references_count=len(refs))
+
+        # ── 2. 拉取各参考资料详情 ─────────────────────────────────────
+        patent_src = GooglePatentsCN()
+        arxiv_src = ArxivSource()
+        fetched = []
+        for ref in refs:
+            ctx.check_cancel()
+            detail: Dict = {}
+            if ref["type"] == "patent":
+                d = patent_src.get_patent(ref["id"])
+                detail = {
+                    "type": "patent", "id": ref["id"],
+                    "title": (d or {}).get("title_cn", "") or ref["id"],
+                    "abstract": ((d or {}).get("abstract", "") or "")[:300],
+                    "found": d is not None,
+                }
+            elif ref["type"] == "arxiv":
+                d = arxiv_src.get_paper(ref["id"])
+                detail = {
+                    "type": "arxiv", "id": ref["id"],
+                    "title": (d or {}).get("title", "") or ref["id"],
+                    "abstract": ((d or {}).get("abstract", "") or "")[:300],
+                    "found": d is not None,
+                }
+            elif ref["type"] == "url":
+                detail = {"type": "url", "id": ref["url"],
+                          "title": ref["url"], "abstract": "（网页内容）", "found": True}
+            else:
+                detail = {"type": "text", "id": "用户描述",
+                          "title": "用户描述", "abstract": ref["content"], "found": True}
+            fetched.append(detail)
+            ctx.emit(stage=7, type_="stage7_reference_fetched",
+                     ref_type=detail["type"], ref_id=detail["id"],
+                     title=detail["title"], abstract=detail["abstract"],
+                     found=detail["found"])
+
+        # ── 3. 加载当前已选 idea ──────────────────────────────────────
+        chosen_path = output_dir / "stage6_chosen_idea.json"
+        if not chosen_path.exists():
+            refined = self._load_stage5(output_dir)
+            if not refined:
+                ctx.emit(stage=7, type_="stage7_error", message="找不到已生成的创新点，请先完成 Stage 5")
+                return
+            _ext_num = {"low": 0.2, "medium": 0.55, "high": 0.85}
+            pool = [r for r in refined if r.get("is_acceptable")] or refined
+            chosen = min(pool, key=lambda r: max(
+                r.get("patent_max_risk", 1.0),
+                _ext_num.get(r.get("ext_overall_risk") or "low", 0.0)
+            ))
+        else:
+            chosen = json.loads(chosen_path.read_text(encoding="utf-8"))
+
+        chosen_idea = chosen.get("idea", chosen)
+        core_features = [f for f in chosen_idea.get("KeyFeatures", [])
+                         if "【核心区别特征】" in f]
+
+        # ── 4. 格式化参考资料摘要 ─────────────────────────────────────
+        refs_lines = []
+        for d in fetched:
+            tag = {"patent": "专利", "arxiv": "论文", "url": "网页", "text": "描述"}.get(d["type"], "?")
+            refs_lines.append(f"[{tag}] {d['id']}: {d['title']}")
+            if d["abstract"] and d["abstract"] != "（网页内容）":
+                refs_lines.append(f"  摘要：{d['abstract']}")
+        refs_summary = "\n".join(refs_lines) if refs_lines else "（无参考资料）"
+        core_str = "\n".join(f"- {f}" for f in core_features) if core_features else "（当前 idea 无核心区别特征标注）"
+
+        # ── 5. LLM 重合度检查 ─────────────────────────────────────────
+        prompts_data = json.loads((config.PROMPTS_DIR / "ideation_prompts.json").read_text(encoding="utf-8"))
+        prompt = prompts_data["stage7_overlap_check"].format(
+            idea_json=json.dumps(chosen_idea, ensure_ascii=False, indent=2),
+            core_features=core_str,
+            references_summary=refs_summary,
+        )
+        ctx.emit(stage=7, type_="stage7_checking")
+        text, _ = get_response_from_llm(
+            prompt,
+            system_message=prompts_data["stage7_system"],
+            client=get_default_client(),
+            temperature=0.3,
+        )
+        result = extract_json_between_markers(text)
+        if not isinstance(result, dict):
+            result = {"has_overlap": False, "overall_conclusion": "分析失败，请重试",
+                      "analysis": [], "no_overlap_reason": text[:300]}
+
+        ctx.emit(stage=7, type_="stage7_overlap_result",
+                 has_overlap=result.get("has_overlap", False),
+                 analysis=result.get("analysis", []),
+                 overall_conclusion=result.get("overall_conclusion", ""),
+                 no_overlap_reason=result.get("no_overlap_reason", ""),
+                 recommendation=result.get("recommendation", ""))
+
+        # ── 6. 有重合 → 从 Stage 5 重新生成 idea，再重写 Stage 6 ────────
+        if result.get("has_overlap"):
+            # 构建回避约束字符串，注入到 Stage 5 生成中
+            avoid_lines = []
+            for d in fetched:
+                tag = {"patent": "专利", "arxiv": "论文", "url": "网页", "text": "描述"}.get(d["type"], "?")
+                avoid_lines.append(f"[{tag}] {d['id']}: {d['title']}")
+                if d["abstract"] and d["abstract"] != "（网页内容）":
+                    avoid_lines.append(f"  摘要：{d['abstract']}")
+            for item in result.get("analysis", []):
+                if item.get("has_overlap"):
+                    feats = item.get("specific_features") or []
+                    avoid_lines.append(
+                        f"  → 与「{item.get('reference_id', '')}」重叠的核心特征：{', '.join(feats)}"
+                    )
+            if result.get("recommendation"):
+                avoid_lines.append(f"回避建议：{result['recommendation']}")
+            avoid_refs_str = "\n".join(avoid_lines)
+
+            # 保存 Stage 7 中间结果
+            stage7_payload = {
+                "user_input": user_input,
+                "fetched_references": fetched,
+                "overlap_result": result,
+                "original_idea": chosen_idea,
+            }
+            (output_dir / "stage7_result.json").write_text(
+                json.dumps(stage7_payload, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+
+            # 加载 Stage 5 所需的上下文数据
+            landscape = self._load_stage4(output_dir)
+            patents = self._load_stage1(output_dir)
+            papers = self._load_stage2(output_dir)
+            web_refs = self._load_stage3(output_dir)
+            hp = self._active_run.hyperparams
+
+            # 重新运行 Stage 5（带回避约束，覆盖 stage5_ideas.json）
+            ctx.emit(stage=7, type_="stage7_restage5_started",
+                     message="重新生成 idea（已注入回避约束）...")
+            self._active_run.current_stage = 5
+            self._stage5(ctx, self._active_run, landscape, patents,
+                         papers, web_refs, hp, output_dir,
+                         avoid_refs=avoid_refs_str)
+            ctx.emit(stage=5, type_="stage_completed")
+
+            # 重新运行 Stage 6
+            ctx.emit(stage=7, type_="stage7_restage6_started",
+                     message="基于新 idea 重新撰写专利报告...")
+            self._active_run.current_stage = 6
+            self._stage6(ctx, self._active_run, patents, output_dir)
+            ctx.emit(stage=6, type_="stage_completed")
+
+            self._active_run.current_stage = 7
+            ctx.emit(stage=7, type_="stage7_completed",
+                     has_overlap=True, new_draft=True)
+        else:
+            # 无重合 → 保存说明并告知用户
+            stage7_payload = {
+                "user_input": user_input,
+                "fetched_references": fetched,
+                "overlap_result": result,
+            }
+            (output_dir / "stage7_result.json").write_text(
+                json.dumps(stage7_payload, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            ctx.emit(stage=7, type_="stage7_completed",
+                     has_overlap=False, new_draft=False)
+
     def cancel(self) -> bool:
         with self._lock:
             if not self._active_run or self._active_run.status != "running":
@@ -450,7 +674,8 @@ class PipelineRunner:
     def _stage5(self, ctx: AgentContext, state: RunState,
                 landscape: Dict, patents: List[PatentNode],
                 papers: list, web_refs: list,
-                hp: Dict, output_dir: Path):
+                hp: Dict, output_dir: Path,
+                avoid_refs: Optional[str] = None):
         generator = IdeaGenerator(ctx=ctx)
         num_ideas = hp.get("num_ideas") or config.DEFAULT_HYPERPARAMS["num_ideas"]
         num_reflections = hp.get("num_idea_reflections") or config.DEFAULT_HYPERPARAMS["num_idea_reflections"]
@@ -467,6 +692,7 @@ class PipelineRunner:
                 num_reflections=num_reflections,
                 papers=papers_dicts,
                 web_refs=web_refs_dicts,
+                avoid_refs=avoid_refs,
             )
             if idea is not None:
                 raw_ideas.append(idea)

@@ -39,6 +39,24 @@ def index():
     return (STATIC_DIR / "index.html").read_text(encoding="utf-8")
 
 
+class Stage7Request(BaseModel):
+    user_input: str
+
+
+@app.post("/api/runs/current/stage7")
+def trigger_stage7(req: Stage7Request):
+    if not req.user_input.strip():
+        raise HTTPException(400, "user_input 不能为空")
+    runner = get_runner()
+    if runner.is_running():
+        raise HTTPException(409, "当前有任务正在运行，请等待完成后再提交")
+    state = runner.get_state()
+    if state is None:
+        raise HTTPException(404, "没有活跃的运行，请先启动流水线")
+    runner.trigger_stage7(req.user_input)
+    return {"status": "started"}
+
+
 @app.post("/api/runs")
 def start_run(req: StartRunRequest):
     if not req.direction.strip():

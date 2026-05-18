@@ -1,6 +1,6 @@
 # AutoPatent
 
-面向中文专利的自动化创新 Idea 生成 + 专利初稿撰写 Agent。参考 [PaSa](https://github.com/bytedance/pasa)（检索框架）和 [AI-Scientist](https://github.com/SakanaAI/AI-Scientist)（生成框架）的架构，针对专利场景做专项改造，采用 **6 阶段闭环流水线**，信息源扩展至专利 + 学术论文 + 网络讨论三路，创新点生成引入 **TRIZ 方法论**，并通过 Claim Chart 做侵权风险规避。
+面向中文专利的自动化创新 Idea 生成 + 专利初稿撰写 Agent。参考 [PaSa](https://github.com/bytedance/pasa)（检索框架）和 [AI-Scientist](https://github.com/SakanaAI/AI-Scientist)（生成框架）的架构，针对专利场景做专项改造，采用 **7 阶段闭环流水线**，信息源扩展至专利 + 学术论文 + 网络讨论三路，创新点生成引入 **TRIZ 方法论**，并通过 Claim Chart 做侵权风险规避。
 
 ---
 
@@ -18,10 +18,10 @@
 │  Stage 2: 学术论文检索                    │  arxiv 免费 API
 │  生成英文检索式 + 论文摘要 + 方法段提取    │
 └──────────────────────────────────────────┘
-        ↓ stage2_papers.json
+        ↓ stage2_papers.json（含 external_queries）
 ┌──────────────────────────────────────────┐
 │  Stage 3: 网络讨论检索                    │  SerpAPI Google 搜索
-│  论坛/博客/技术社区观点收集               │
+│  复用 Stage 2 检索式，论坛/博客/技术社区   │
 └──────────────────────────────────────────┘
         ↓ stage3_web.json
 ┌──────────────────────────────────────────┐
@@ -40,11 +40,17 @@
 │  Stage 6: 专利初稿撰写                    │  按中国专利标准结构
 │  权利要求书 + 说明书 + 自审 + 导出        │
 └──────────────────────────────────────────┘
-        ↓
-   patent_draft.md / patent_draft.docx / claim_charts.md
+        ↓ patent_draft.md / patent_draft.docx / claim_charts.md
+┌──────────────────────────────────────────┐
+│  Stage 7: 主动提问（可选）                 │  用户主动触发
+│  用户输入已知专利/论文/网页 → 重叠检查 →   │
+│  有重叠：重跑 Stage 5（含回避约束）+ Stage 6 │
+│  无重叠：输出不重叠说明                    │
+└──────────────────────────────────────────┘
+        ↓ stage7_result.json（可选）
 ```
 
-每个 Stage 完成后立即落盘 JSON，支持**随时中断、从任意阶段恢复**。
+每个 Stage 完成后立即落盘 JSON，支持**随时中断、从任意阶段恢复**。Stage 7 为可选阶段，不影响正常流程。
 
 ---
 
@@ -56,11 +62,12 @@
 
 ```
 1. Crawler.generate_search_queries(direction)
-   → LLM 生成 search_queries 条中文检索式
+   → LLM 生成 search_queries 条中文检索式（temperature=0 确保稳定）
      （关键词组合 / IPC 分类号 / 头部申请人定向）
 
 2. 对每条检索式调用 SerpAPI (engine=google_patents)
-   → 召回 search_patents_per_query 篇专利
+   → 召回 max(search_patents_per_query, 10) 篇专利（SerpAPI 最少返回 10 条）
+   → 截断到 search_patents_per_query 条后落盘
    → 结果已按 Google 相关度排序，取位置索引映射分数：
      score = selector_threshold + (1 - selector_threshold) × (total - idx) / total
      （第 1 名得满分，末位得 selector_threshold，全部通过阈值）
@@ -75,7 +82,7 @@
    → 落盘 stage1_patents.json
 ```
 
-> **注**：初始搜索结果（depth=0）直接使用 Google 相关度排序，不再调 LLM 打分，节省约一半 token。引证扩展专利（depth>0）无排序信号，仍走 LLM Selector。
+> **注**：初始搜索结果（depth=0）直接使用 Google 相关度排序，不再调 LLM 打分，节省约一半 token。引证扩展专利（depth>0）无排序信号，仍走 LLM Selector。SerpAPI 对专利搜索强制返回至少 10 条结果，前端"每词专利召回"最小值为 10。
 
 ### PatentNode 数据结构
 
@@ -96,28 +103,26 @@
 
 ## Stage 2：学术论文检索
 
-**目标**：从 arxiv 获取最新学术进展，补充专利信息源的时效性盲区。
+**目标**：从 arxiv 获取最新学术进展，补充专利信息源的时效性盲区。同时生成供 Stage 3 复用的外部检索式。
 
 ### 检索流程
 
 ```
 1. Crawler.generate_arxiv_queries(direction)
-   → LLM 生成 paper_search_queries 条英文检索式
-   → 若 LLM 返回格式异常，自动回退到用户原始 query 去中文后的关键词
+   → LLM 生成 external_search_queries 条英文检索式（temperature=0 确保稳定）
+   → 检索式保存到 stage2_papers.json["external_queries"]，供 Stage 3 直接复用
 
 2. 调用 arxiv 免费 API (export.arxiv.org/api/query)
-   → 每条检索式召回 paper_search_per_query 篇论文 ID
+   → 每条检索式召回 external_search_per_query 篇论文 ID
    → 请求间隔 5s，失败自动重试最多 5 次（指数退避，覆盖 429 / 503 / Timeout）
+   → 直接搜索结果（depth=0）使用位置打分，不调 LLM Selector
 
 3. 串行拉取论文详情（max_workers=1，避免并发触发限速）：
    → 元数据：title / abstract / authors / pub_date（arxiv API）
    → 方法段：从 ar5iv.labs.arxiv.org 解析 HTML，提取 Method/Approach 节标题下文本
      每篇最多 3 个方法节，每节最多 800 字
 
-4. LLM Selector 打分（true/false → 1.0/0.0）
-   → 仅高于 selector_threshold 的论文进入 recalled 列表
-
-5. 引用网络展开（paper_expand_layers 层）：
+4. 引用网络展开（paper_expand_layers 层）：
    → 每层按相关性取前 paper_expand_papers_per_layer 篇论文作为父节点
    → 解析父论文的 ar5iv HTML 章节列表
    → Crawler.select_sections_to_expand() 选择最多 3 个最值得展开的章节
@@ -125,8 +130,8 @@
    → 如果章节引用无法解析，则回退扫描整篇参考文献中的 arxiv 链接
    → 新论文串行拉取详情并重新打分，depth=上一层+1，source=Arxiv-Expand
 
-6. 汇总所有高相关搜索论文 + 展开论文
-   → 落盘 stage2_papers.json（recalled_papers 字段）
+5. 汇总所有高相关搜索论文 + 展开论文
+   → 落盘 stage2_papers.json（recalled_papers + external_queries 字段）
 ```
 
 > **缓存**：arxiv 搜索结果和论文详情均缓存到 `data/cache/arxiv/`，相同 ID 第二次直接读取，不再请求网络。
@@ -155,12 +160,12 @@
 ### 检索流程
 
 ```
-1. Crawler.generate_web_queries(direction)
-   → LLM 生成 web_search_queries 条中英文混合检索式
-     （面向技术论坛、开发者博客、Reddit、知乎等）
+1. 直接复用 Stage 2 生成并保存的 external_queries（英文检索式）
+   → 从 stage2_papers.json["external_queries"] 加载，无需重新调 LLM
+   → 保证 Stage 2 与 Stage 3 使用完全相同的检索式，结果可横向对比
 
 2. 调用 SerpAPI (engine=google)
-   → 每条检索式召回 web_search_per_query 条网页结果
+   → 每条检索式召回 external_search_per_query 条网页结果
    → 去重（url 去重）
 
 3. 直接信任搜索引擎相关度排序，所有结果 select_score=1.0
@@ -214,6 +219,7 @@ LLM（landscape_analyze prompt）生成：
 输入：全景报告 + common_features（现有专利共性特征）
     + external_refs_summary（论文 + 网页摘要，每篇最多 150/100 字）
     + 已生成的 Idea（避免重复）
+    + [可选] avoid_refs（Stage 7 主动提问触发时注入的强制回避约束）
         ↓
 TRIZ 四步法：
   Step 1 定义问题：从 unexplored_gaps 出发（不从现有路线改进出发）
@@ -231,16 +237,16 @@ TRIZ 四步法：
   Step 4 创新方向（innovation_directions）：
     → 输出 2-4 个具体创新方向
     → 至少 1 个方向与 common_features（专利共性）AND external_refs（论文/网页）均有本质区别
+    → 若有 avoid_refs 约束：所有方向的核心技术手段必须与用户指定参考资料无实质性重叠
         ↓
 输出：triz_analysis JSON（含 contradiction_type / applicable_principles / innovation_directions）
 ```
-
-> **注**：将 `external_refs_summary` 注入 TRIZ 提示，让 LLM 在生成创新方向时同时规避专利共性特征和外部文献已知方案，确保创新点在所有信息源中均具备新颖性。
 
 ### 5.2 Idea 生成（多轮反思）
 
 ```
 输入：全景报告 + TRIZ 分析结果 + common_features + external_refs_summary
+    + [可选] avoid_refs（Stage 7 回避约束，硬性限制）
         ↓
 首轮（idea_from_triz prompt）：
   → 选取 innovation_directions 中专利价值最高的方向
@@ -248,7 +254,7 @@ TRIZ 四步法：
       ① 与 common_features（现有专利共性）有本质区别
       ② 与 external_refs（论文 / 网页）中的已知技术均有本质区别
     该特征标注为【核心区别特征】
-  → 新增字段：TRIZContradiction / TRIZPrinciples
+  → 若有 avoid_refs 约束：所有【核心区别特征】必须与用户指定参考资料无实质性重叠
 
 num_idea_reflections-1 轮反思（idea_reflection prompt）：
   1. 核查 TRIZPrinciples 是否真实落实到 KeyFeatures（而非只写在字段）
@@ -366,6 +372,7 @@ is_acceptable = patent_acceptable AND ext_acceptable
   → patent_draft.md（markdown 格式，可直接阅读）
   → patent_draft.docx（python-docx 生成，Word 兼容）
   → claim_charts.md（Claim Chart 表格汇总，供人工审阅）
+  → stage6_chosen_idea.json（记录选定的 idea，供 Stage 7 读取）
 ```
 
 ### 专利标准结构
@@ -386,6 +393,69 @@ is_acceptable = patent_acceptable AND ext_acceptable
 
 ---
 
+## Stage 7：主动提问（可选）
+
+**目标**：用户主动提交已知参考资料，系统检查是否与当前发明的核心特征存在技术重叠，有重叠则从 Stage 5 重新生成 idea 并重写报告。
+
+### 触发条件
+
+Stage 7 **非必须**，在 Stage 5/6 完成后，用户在 Web UI 中填写输入框并点击「提交检查」才触发。可多次触发。
+
+### 工作流程
+
+```
+Step 1：解析用户输入（每行一条）
+  → 专利号（如 CN202310001234A）→ type=patent
+  → arXiv ID（如 2401.12345）    → type=arxiv
+  → HTTP URL                      → type=url
+  → 其他文字                       → type=text（描述）
+
+Step 2：拉取参考资料详情
+  → 专利：GooglePatentsCN.get_patent() 拉取标题 + 摘要
+  → arXiv：ArxivSource.get_paper() 拉取标题 + 摘要
+  → URL / 文字描述：直接使用原文
+  → 每条实时推送 stage7_reference_fetched 事件（含 found 状态）
+
+Step 3：加载当前已选 idea
+  → 优先读 stage6_chosen_idea.json（Stage 6 选定方案）
+  → 没有则从 Stage 5 的 idea pool 中选风险最低的一个
+  → 提取所有标注了【核心区别特征】的 KeyFeatures 作为比对基准
+
+Step 4：LLM 重叠度分析（temperature=0.3）
+  → 输入：idea JSON + 核心区别特征列表 + 参考资料摘要
+  → 输出 JSON：
+    {
+      "has_overlap": true/false,
+      "analysis": [每条参考资料的逐项分析],
+      "overall_conclusion": "总结",
+      "no_overlap_reason": "无重叠时的说明",
+      "recommendation": "建议"
+    }
+
+Step 5a：有重叠 → 从 Stage 5 重新生成（带回避约束）
+  1. 将参考资料摘要 + 重叠特征整理为 avoid_refs 约束字符串
+  2. 重新加载 landscape / patents / papers / web_refs
+  3. 重跑 Stage 5（avoid_refs 同时注入 TRIZ 分析和 idea 生成 prompt）
+     → 覆盖写 stage5_ideas.json
+  4. 重跑 Stage 6（基于新 idea pool 重写完整报告）
+     → 覆盖写 patent_draft.md / patent_draft.docx / claim_charts.md
+  前端：旧 Stage 5 ideas 保存在"历史 idea"折叠区，新内容填入当前区域
+
+Step 5b：无重叠 → 保存说明并告知用户
+  → 保存 stage7_result.json（含参考资料 + 分析结果）
+  → 前端显示绿色"✓ 检查完成，无实质性重叠"
+```
+
+### 输出文件
+
+| 文件 | 说明 |
+|---|---|
+| `stage7_result.json` | 用户输入 + 拉取详情 + 重叠分析结果（+ 原始 idea，有重叠时） |
+| `stage5_ideas.json` | 有重叠时覆盖写，为新一轮生成的 idea pool |
+| `patent_draft.md` / `.docx` | 有重叠时覆盖写，为新 idea 对应的专利报告 |
+
+---
+
 ## 中断与恢复
 
 | 输出文件 | 对应 Stage | 存在即视为完成 |
@@ -396,8 +466,9 @@ is_acceptable = patent_acceptable AND ext_acceptable
 | `stage4_landscape.json` | Stage 4：全景分析 | ✓ |
 | `stage5_ideas.json` | Stage 5：创新点生成 | ✓ |
 | `patent_draft.md` | Stage 6：初稿撰写 | ✓ |
+| `stage7_result.json` | Stage 7：主动提问（可选） | — |
 
-Web UI 中点击**中断**后，已完成 Stage 的 JSON 保留；再点击**恢复**，从第一个缺失 Stage 继续。
+Web UI 中点击**中断**后，已完成 Stage 的 JSON 保留；再点击**恢复**，从第一个缺失 Stage 继续。Stage 7 不参与自动恢复判断，需用户手动再次提交。
 
 ---
 
@@ -412,7 +483,7 @@ patent_agent/
 │
 ├── prompts/                        Prompt 集中管理（JSON 格式）
 │   ├── retrieval_prompts.json      检索相关 prompt
-│   ├── ideation_prompts.json       全景分析 / TRIZ / Idea 生成 / Claim Chart
+│   ├── ideation_prompts.json       全景分析 / TRIZ / Idea 生成 / Claim Chart / Stage 7
 │   ├── claim_chart_prompts.json    Claim Chart 元素分解与对比
 │   └── drafting_prompts.json       专利章节撰写
 │
@@ -426,18 +497,18 @@ patent_agent/
 │   ├── web_node.py                 WebNode 数据结构
 │   ├── patent_agent.py             Stage 1 主控（专利检索 + 引证展开）
 │   ├── academic_agent.py           Stage 2 主控（arxiv 检索）
-│   ├── web_agent.py                Stage 3 主控（网络讨论检索）
-│   ├── crawler.py                  检索式生成（专利 / arxiv / 网络）
+│   ├── web_agent.py                Stage 3 主控（网络讨论检索，复用 Stage 2 检索式）
+│   ├── crawler.py                  检索式生成（专利 / arxiv / 网络，temperature=0）
 │   ├── selector.py                 LLM 相关性打分（专利 / 论文）
 │   └── sources/
 │       ├── base.py                 PatentSourceBase 抽象基类
-│       ├── google_patents_cn.py    专利检索（SerpAPI google_patents engine）
+│       ├── google_patents_cn.py    专利检索（SerpAPI，最少 10 条/次）
 │       ├── arxiv_source.py         arxiv 检索（免费 API，5s 限速，自动重试）
 │       └── web_search.py           网络检索（SerpAPI google engine）
 │
 ├── ideation/                       Stage 4-5
 │   ├── landscape_analyzer.py       Stage 4：三源全景分析
-│   ├── idea_generator.py           Stage 5：TRIZ 分析 + Idea 生成 + 反思
+│   ├── idea_generator.py           Stage 5：TRIZ 分析 + Idea 生成 + 反思（支持 avoid_refs）
 │   ├── claim_chart.py              Claim Chart 构建（all-elements rule）
 │   └── novelty_checker.py          新颖性检查 + 规避 Refine 循环
 │
@@ -449,7 +520,7 @@ patent_agent/
 │
 ├── app/                            Web 服务
 │   ├── server.py                   FastAPI（REST 接口 + SSE 流式推送）
-│   ├── runner.py                   PipelineRunner 单例（任务生命周期管理）
+│   ├── runner.py                   PipelineRunner 单例（Stage 1-7 生命周期管理）
 │   ├── events.py                   AgentContext + SSE 事件系统
 │   └── static/                     前端（Vue 3 CDN，零构建）
 │       ├── index.html
@@ -467,13 +538,15 @@ patent_agent/
     └── outputs/                    每次 run 的产物（按时间戳命名）
         └── YYYYMMDD_HHMMSS_<方向>/
             ├── stage1_patents.json
-            ├── stage2_papers.json
+            ├── stage2_papers.json      ← 含 external_queries 字段
             ├── stage3_web.json
             ├── stage4_landscape.json
             ├── stage5_ideas.json
+            ├── stage6_chosen_idea.json
             ├── patent_draft.md
             ├── patent_draft.docx
-            └── claim_charts.md
+            ├── claim_charts.md
+            └── stage7_result.json      ← 可选，Stage 7 触发后生成
 ```
 
 ---
@@ -488,12 +561,12 @@ patent_agent/
 |---|---|---|
 | `generate_query_system` | `retrieval/crawler.py` → `Crawler.generate_search_queries()` | Stage 1：生成 Google Patents 普通关键词检索式时作为 system prompt |
 | `generate_query` | `retrieval/crawler.py` → `Crawler.generate_search_queries()` | Stage 1：根据用户方向生成 `search_queries` 条专利检索式 |
-| `generate_arxiv_query_system` | `retrieval/crawler.py` → `Crawler.generate_arxiv_queries()` | Stage 2：生成英文 arxiv 检索式时作为 system prompt |
-| `generate_arxiv_query` | `retrieval/crawler.py` → `Crawler.generate_arxiv_queries()` | Stage 2：根据用户方向生成 `paper_search_queries` 条论文检索式；解析失败时会走 fallback |
-| `generate_web_query_system` | `retrieval/crawler.py` → `Crawler.generate_web_queries()` | Stage 3：生成网络讨论检索式时作为 system prompt |
-| `generate_web_query` | `retrieval/crawler.py` → `Crawler.generate_web_queries()` | Stage 3：根据用户方向生成 `web_search_queries` 条网页检索式 |
-| `score_relevance_system` | `retrieval/selector.py` → `Selector.score()` | Stage 1 引证扩展专利、Stage 2 学术论文相关性判断时作为 system prompt |
-| `score_relevance` | `retrieval/selector.py` → `Selector.score()` | Stage 1 depth>0 专利、Stage 2 论文打分；Stage 1 初始搜索结果和 Stage 3 网页结果不使用它 |
+| `generate_arxiv_query_system` | `retrieval/crawler.py` → `Crawler.generate_arxiv_queries()` | Stage 2/3：生成英文外部检索式时作为 system prompt |
+| `generate_arxiv_query` | `retrieval/crawler.py` → `Crawler.generate_arxiv_queries()` | Stage 2：生成 `external_search_queries` 条检索式，同时供 Stage 3 复用；解析失败时会走 fallback |
+| `generate_web_query_system` | `retrieval/crawler.py` → `Crawler.generate_web_queries()` | 保留（备用） |
+| `generate_web_query` | `retrieval/crawler.py` → `Crawler.generate_web_queries()` | 保留（备用，Stage 3 当前复用 Stage 2 检索式） |
+| `score_relevance_system` | `retrieval/selector.py` → `Selector.score()` | Stage 1 引证扩展专利、Stage 2 引用展开论文相关性判断时作为 system prompt |
+| `score_relevance` | `retrieval/selector.py` → `Selector.score()` | Stage 1 depth>0 专利、Stage 2 depth>0 论文打分；初始搜索结果使用位置打分，不调此 prompt |
 | `select_section_system` | `retrieval/crawler.py` → `Crawler.select_sections_to_expand()` | Stage 2：论文引用网络展开时，从 ar5iv 章节列表中选择最值得解析 citation 的章节 |
 | `select_section` | `retrieval/crawler.py` → `Crawler.select_sections_to_expand()` | Stage 2：配合 `select_section_system` 使用，输出 `[Expand]章节名[/Expand]` |
 
@@ -504,9 +577,9 @@ patent_agent/
 | `landscape_system` | `ideation/landscape_analyzer.py` → `LandscapeAnalyzer.analyze()` | Stage 4：三源全景分析时作为 system prompt |
 | `landscape_analyze` | `ideation/landscape_analyzer.py` → `LandscapeAnalyzer.analyze()` | Stage 4：输入专利摘要、论文方法段、网络讨论摘要，输出 `stage4_landscape.json` |
 | `triz_system` | `ideation/idea_generator.py` → `IdeaGenerator._triz_analyze()` | Stage 5：每个 idea 生成前做 TRIZ 分析时作为 system prompt |
-| `triz_analyze` | `ideation/idea_generator.py` → `IdeaGenerator._triz_analyze()` | Stage 5：基于 `unexplored_gaps`、`common_features`、`external_refs_summary`（论文+网页摘要）、已有 idea 输出 TRIZ 分析 JSON；创新方向须与专利共性特征及外部文献均有本质区别 |
+| `triz_analyze` | `ideation/idea_generator.py` → `IdeaGenerator._triz_analyze()` | Stage 5：基于 `unexplored_gaps`、`common_features`、`external_refs_summary`、已有 idea 输出 TRIZ 分析 JSON；有 `avoid_refs` 时在 prompt 末尾追加强制回避约束块 |
 | `idea_system` | `ideation/idea_generator.py` → `IdeaGenerator.generate_with_reflection()` | Stage 5：首轮 idea 生成和后续 reflection 共用的 system prompt |
-| `idea_from_triz` | `ideation/idea_generator.py` → `IdeaGenerator.generate_with_reflection()` | Stage 5：基于 TRIZ 分析生成首轮 idea，要求至少一个 KeyFeature 同时与 `common_features`（专利共性）和外部文献均有本质区别，标注为 `【核心区别特征】` |
+| `idea_from_triz` | `ideation/idea_generator.py` → `IdeaGenerator.generate_with_reflection()` | Stage 5：基于 TRIZ 分析生成首轮 idea，要求至少一个 KeyFeature 同时与 `common_features` 和外部文献均有本质区别，标注为 `【核心区别特征】`；有 `avoid_refs` 时在 prompt 末尾追加硬性回避约束 |
 | `idea_reflection` | `ideation/idea_generator.py` → `IdeaGenerator.generate_with_reflection()` | Stage 5：第 2 轮起反思迭代，检查 TRIZ 落地、核心区别特征（需区别于所有信息源）、可实施性与评分 |
 | `refine_with_charts_system` | `ideation/idea_generator.py` → `IdeaGenerator.refine_with_charts()` | Stage 5 Loop A：Claim Chart 风险过高时，规避改写 idea 的 system prompt |
 | `refine_with_charts` | `ideation/idea_generator.py` → `IdeaGenerator.refine_with_charts()` | Stage 5 Loop A：把高风险 Claim Chart 摘要传给 LLM，要求修改 KeyFeatures 以规避专利冲突 |
@@ -514,6 +587,8 @@ patent_agent/
 | `external_overlap_check` | `ideation/idea_generator.py` → `IdeaGenerator.check_external_overlap()` | Stage 5 Loop B：输入全量论文和网页摘要，对每条来源输出 `overlap_level`（none/partial/significant），汇总 `overall_risk`（low/medium/high） |
 | `refine_with_overlap_system` | `ideation/idea_generator.py` → `IdeaGenerator.refine_with_overlap()` | Stage 5 Loop B：外部文献重合度过高时，规避改写 idea 的 system prompt |
 | `refine_with_overlap` | `ideation/idea_generator.py` → `IdeaGenerator.refine_with_overlap()` | Stage 5 Loop B：把外部文献重合摘要传给 LLM，要求修改 KeyFeatures 以与论文/网页拉开区别 |
+| `stage7_system` | `app/runner.py` → `PipelineRunner._stage7()` | Stage 7：主动提问重叠度分析时作为 system prompt |
+| `stage7_overlap_check` | `app/runner.py` → `PipelineRunner._stage7()` | Stage 7：输入 idea JSON + 核心区别特征 + 用户参考资料摘要，输出 `has_overlap` / `analysis` / `overall_conclusion` / `no_overlap_reason` / `recommendation` |
 
 ### `prompts/claim_chart_prompts.json`
 
@@ -593,14 +668,15 @@ python -m uvicorn app.server:app --host 127.0.0.1 --port 8000
 ```
 
 **Web UI 功能：**
-- 输入技术方向 + 调整高级参数（9 项，含三路检索参数）
-- SSE 实时流式展示 6 阶段进度：专利列表 / 论文列表 / 网页列表 / 全景报告 / Idea（含 TRIZ 分析 + Claim Chart + 外部文献查重）/ 初稿章节
+- 输入技术方向 + 调整高级参数（9 项）
+- SSE 实时流式展示 7 阶段进度：专利列表 / 论文列表 / 网页列表 / 全景报告 / Idea（含 TRIZ 分析 + Claim Chart + 外部文献查重）/ 初稿章节 / 主动提问
 - Idea 卡片高亮展示 **【核心区别特征】**（与所有信息源均有本质区别的关键技术特征）
 - Claim Chart 风险分数与外部文献风险等级（low/medium/high）分别独立展示
 - 外部文献查重来源按重合度分色显示（无/部分/显著重合）
 - **中断 / 恢复**：随时暂停，已完成 Stage 产物保留
 - 历史记录侧边栏：点击任意历史 run 加载查看
 - 一键下载 `patent_draft.md` / `patent_draft.docx` / `claim_charts.md`
+- **Stage 7 主动提问**：输入已知专利号/arXiv ID/URL/描述，自动拉取详情、检测重叠，有重叠时从 Stage 5 重新生成并保留原始 idea 历史
 
 ### 3-B. CLI 模式
 
@@ -629,27 +705,20 @@ python -m tests.test_academic_retrieval --full
 | 参数 | 默认值 | 含义 |
 |---|---|---|
 | `search_queries` | 5 | 生成的中文检索式数量 |
-| `search_patents_per_query` | 10 | 每条检索式召回的专利上限 |
+| `search_patents_per_query` | 10 | 每条检索式召回的专利数（最少 10，受 SerpAPI 约束） |
 | `expand_layers` | 2 | 引证网络展开层数（0=不展开） |
 | `expand_patents_per_layer` | 15 | 每层取前 N 篇专利展开引证 |
 | `threads_num` | 8 | 并发线程数（SerpAPI 有 QPS 限制，建议 ≤10） |
 | `selector_threshold` | 0.5 | 相关性阈值，同时影响引证扩展专利过滤线和位置打分下界 |
 
-### Stage 2：学术检索
+### Stage 2 + Stage 3：外部信息检索（共享参数）
 
 | 参数 | 默认值 | 含义 |
 |---|---|---|
-| `paper_search_queries` | 3 | 生成的英文 arxiv 检索式数量 |
-| `paper_search_per_query` | 5 | 每条检索式召回的论文数量 |
+| `external_search_queries` | 3 | 生成的英文检索式数量（Stage 2 生成后，Stage 3 直接复用） |
+| `external_search_per_query` | 5 | 每条检索式召回的论文/网页数量 |
 | `paper_expand_layers` | 0 | 论文引用网络展开层数（0=不展开） |
 | `paper_expand_papers_per_layer` | 5 | 每层取前 N 篇高相关论文展开其章节引用 |
-
-### Stage 3：网络讨论检索
-
-| 参数 | 默认值 | 含义 |
-|---|---|---|
-| `web_search_queries` | 2 | 生成的网络检索式数量 |
-| `web_search_per_query` | 5 | 每条检索式召回的网页数量 |
 
 ### Stage 5：创新点生成
 
@@ -695,11 +764,12 @@ LLM_MODEL=qwen-max
 |---|---|---|
 | Stage 1 专利检索（2 条检索式，不展开引证）| ~3 分钟 | SerpAPI 调用 |
 | Stage 2 学术检索（2 条检索式，5 篇/条）| ~5 分钟 | arxiv API 限速（5s/次）|
-| Stage 3 网络检索（2 条检索式）| ~1 分钟 | SerpAPI 调用 |
+| Stage 3 网络检索（复用 Stage 2 检索式）| ~1 分钟 | SerpAPI 调用 |
 | Stage 4 全景分析 | ~2 分钟 | 1 次长上下文 LLM 调用 |
 | Stage 5 Idea 生成（1 个 Idea，3 轮反思，全量 Claim Chart + 外部查重）| ~20 分钟 | TRIZ + Claim Chart + 外部查重 LLM 调用 |
 | Stage 6 初稿撰写 | ~10 分钟 | 分章节 LLM 调用 |
-| **合计** | **~40 分钟** | |
+| Stage 7 主动提问（有重叠，重跑 Stage 5+6）| ~30 分钟 | 相当于重跑 Stage 5+6 |
+| **合计（Stage 1-6）** | **~40 分钟** | |
 
 > **注**：`claim_chart_top_k=None`（默认）会与所有检索到的专利逐一做 Claim Chart，专利数量越多耗时越长。如需加速可在 `config.py` 将其设为具体数值（如 5）。
 
@@ -718,6 +788,10 @@ LLM_MODEL=qwen-max
 **Stage 5 Idea 专利风险分高**：`claim_chart_top_k` 默认为 `None`（全量比对）。可调整 `max_risk_score`（默认 0.7）/ `partial_risk_score`（默认 0.4）阈值松紧度。
 
 **Stage 5 外部文献查重风险高**：调整 `overlap_check_acceptable_risk`（默认 `"low"`，可放宽为 `"medium"` 或 `"high"`）。如需限制查重论文/网页数量，可设置 `overlap_check_papers_top_k` / `overlap_check_web_top_k`。
+
+**Stage 7 参考资料显示"未找到"**：专利号须为标准格式（如 `CN202310001234A`），arXiv ID 须为 `YYMM.NNNNN` 格式。网页 URL 和文字描述始终标记为已找到。
+
+**Stage 7 触发后 Stage 5 重新生成但内容相似**：Stage 7 仅在 prompt 末尾注入回避约束，LLM 创意能力存在上限。可尝试增大 `num_ideas` 或调整 TRIZ 随机性（temperature 可在 `config.py` 调整）。
 
 **中断后恢复失败**：检查 `data/outputs/<run_dir>/` 下对应 Stage 的 JSON 是否完整。若写入中途被强制终止导致文件损坏，删除该文件后重新运行。
 

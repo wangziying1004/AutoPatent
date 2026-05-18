@@ -45,6 +45,7 @@ class IdeaGenerator:
         idx: int,
         papers: Optional[List[Dict]] = None,
         web_refs: Optional[List[Dict]] = None,
+        avoid_refs: Optional[str] = None,
     ) -> Optional[Dict]:
         self.ctx.emit(stage=5, type_="triz_analysis_started", idx=idx)
         landscape_str = json.dumps(landscape_report, ensure_ascii=False, indent=2)
@@ -59,6 +60,14 @@ class IdeaGenerator:
             common_features=common_features_str,
             external_refs_summary=external_refs_str,
         )
+        if avoid_refs:
+            prompt += (
+                "\n\n【⚠ 强制回避约束（Stage 7 主动提问）】\n"
+                "用户提供了以下参考资料，系统已检测到与现有方案存在技术重叠。\n"
+                "重新生成 TRIZ 分析时，innovation_directions 中所有方向的核心技术手段"
+                "必须与以下资料在技术实现层面无实质性重叠：\n"
+                f"{avoid_refs}"
+            )
         text, _ = get_response_from_llm(
             prompt,
             system_message=self.prompts["triz_system"],
@@ -84,13 +93,14 @@ class IdeaGenerator:
         num_reflections: int = 3,
         papers: Optional[List[Dict]] = None,
         web_refs: Optional[List[Dict]] = None,
+        avoid_refs: Optional[str] = None,
     ) -> Optional[Dict]:
         self.ctx.check_cancel()
         self.ctx.emit(stage=5, type_="idea_generation_started", idx=idx, total_reflections=num_reflections)
 
         triz = self._triz_analyze(
             user_query, landscape_report, prev_ideas, idx,
-            papers=papers, web_refs=web_refs,
+            papers=papers, web_refs=web_refs, avoid_refs=avoid_refs,
         )
         self.ctx.check_cancel()
 
@@ -110,6 +120,13 @@ class IdeaGenerator:
             common_features=common_features_str,
             external_refs_summary=external_refs_str,
         )
+        if avoid_refs:
+            first_prompt += (
+                "\n\n【⚠ 强制回避约束（Stage 7 主动提问）】\n"
+                "本 idea 的所有 KeyFeatures（尤其是【核心区别特征】）必须与以下参考资料"
+                "在技术实现层面无实质性重叠。这是硬性约束，不得违反：\n"
+                f"{avoid_refs}"
+            )
         msg_history: List[dict] = []
         text, msg_history = get_response_from_llm(
             first_prompt,

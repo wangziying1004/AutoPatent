@@ -29,7 +29,14 @@ createApp({
     const stage2 = reactive({ queries: [], papers: [], recallCount: 0 });
     const stage3 = reactive({ queries: [], refs: [] });
     const stage4 = reactive({ landscape: null });
-    const stage5 = reactive({ ideas: [], charts: [], overlapChecks: [] });
+    const stage5 = reactive({
+      ideas: [],
+      charts: [],
+      overlapChecks: [],
+      previousIdeas: [],
+      previousCharts: [],
+      previousOverlapChecks: [],
+    });
     const stage6 = reactive({
       chosenIdea: null,
       independentClaim: "",
@@ -39,6 +46,17 @@ createApp({
       exported: false,
     });
 
+    const stage7 = reactive({
+      status: "idle", // idle | running | done
+      references: [],
+      overlapResult: null,
+      refinedIdea: null,
+      redraftStarted: false,
+      restageMessage: "",
+      completedNoOverlap: false,
+    });
+    const stage7Input = ref("");
+
     const stageOpen = reactive({
       1: true,
       2: false,
@@ -46,6 +64,7 @@ createApp({
       4: true,
       5: true,
       6: true,
+      7: true,
     });
     const history = ref([]);
     const modalChart = ref(null);
@@ -80,6 +99,7 @@ createApp({
         4: "全景分析",
         5: "创新点生成",
         6: "专利初稿",
+        7: "主动提问",
       })[s];
     const stageClass = (s) => {
       if (runState.stages_done.includes(s)) return "done";
@@ -364,7 +384,61 @@ createApp({
         stage6.exported = true;
         if (!runState.stages_done.includes(6)) runState.stages_done.push(6);
 
+        // ── Stage 7: 主动提问 ────────────────────────────────────────────
+      } else if (type === "stage7_started") {
+        stage7.status = "running";
+        stage7.references = [];
+        stage7.overlapResult = null;
+        stage7.refinedIdea = null;
+        stage7.redraftStarted = false;
+        stage7.restageMessage = "";
+        stage7.completedNoOverlap = false;
+        stageOpen[7] = true;
+      } else if (type === "stage7_reference_fetched") {
+        stage7.references.push({
+          type: data.ref_type,
+          id: data.ref_id,
+          title: data.title,
+          abstract: data.abstract,
+          found: data.found !== false,
+        });
+      } else if (type === "stage7_overlap_result") {
+        stage7.overlapResult = {
+          has_overlap: data.has_overlap,
+          analysis: data.analysis || [],
+          overall_conclusion: data.overall_conclusion || "",
+          no_overlap_reason: data.no_overlap_reason || "",
+          recommendation: data.recommendation || "",
+        };
+      } else if (type === "stage7_restage5_started") {
+        stage7.redraftStarted = true;
+        stage7.restageMessage = data.message || "重新生成 idea...";
+        // 将旧 idea 存入历史，清空当前列表供新一轮填入
+        stage5.previousIdeas = stage5.ideas.slice();
+        stage5.previousCharts = stage5.charts.slice();
+        stage5.previousOverlapChecks = stage5.overlapChecks.slice();
+        stage5.ideas = [];
+        stage5.charts = [];
+        stage5.overlapChecks = [];
+        stageOpen[5] = true;
+      } else if (type === "stage7_restage6_started") {
+        stage7.restageMessage = data.message || "重新撰写专利报告...";
+        // 重置 Stage 6 显示
+        stage6.sections = [];
+        stage6.review = null;
+        stage6.exported = false;
+        stage6.chosenIdea = null;
+        stageOpen[6] = true;
+      } else if (type === "stage7_completed") {
+        stage7.status = "done";
+        stage7.completedNoOverlap = data.has_overlap === false;
+        if (!runState.stages_done.includes(7)) runState.stages_done.push(7);
+
         // ── Global ──────────────────────────────────────────────────────
+      } else if (type === "run_finished") {
+        runState.status =
+          data.status === "completed" ? "completed" : data.status;
+        if (data.status === "completed") loadHistoryList();
       } else if (type === "all_done") {
         runState.status = "completed";
         loadHistoryList();
@@ -373,6 +447,10 @@ createApp({
       } else if (type === "error") {
         runState.status = "failed";
         alert("运行失败: " + data.message);
+      } else if (type === "stage7_error") {
+        stage7.status = "done";
+        runState.status = "completed";
+        alert("Stage 7 错误: " + data.message);
       }
 
       runState.elapsed =
@@ -561,6 +639,28 @@ createApp({
       modalChart.value = chart;
     };
 
+    const triggerStage7 = async () => {
+      if (!stage7Input.value.trim()) return;
+      stage7.status = "running";
+      stage7.references = [];
+      stage7.overlapResult = null;
+      stage7.refinedIdea = null;
+      stage7.redraftStarted = false;
+      stageOpen[7] = true;
+      const resp = await fetch("/api/runs/current/stage7", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_input: stage7Input.value }),
+      });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        alert("提交失败: " + (err.detail || resp.statusText));
+        stage7.status = "idle";
+        return;
+      }
+      connectEvents();
+    };
+
     onMounted(async () => {
       await loadHistoryList();
       const data = await (await fetch("/api/runs/current")).json();
@@ -582,6 +682,8 @@ createApp({
       stage4,
       stage5,
       stage6,
+      stage7,
+      stage7Input,
       stageOpen,
       history,
       modalChart,
@@ -610,6 +712,7 @@ createApp({
       resetUI,
       loadHistory,
       viewChart,
+      triggerStage7,
     };
   },
 }).mount("#app");
